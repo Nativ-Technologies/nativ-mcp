@@ -77,7 +77,7 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(meta['ui']['csp']['resourceDomains'], meta['openai/widgetCSP']['resource_domains'])
         self.assertEqual(meta['openai/ui']['availableDisplayModes'], ['inline', 'fullscreen'])
         response,data=await self.rpc('tools/list',token='nativ_old',path='/mcp')
-        self.assertEqual(len(data['result']['tools']),51)
+        self.assertEqual(len(data['result']['tools']),54)
 
     async def test_translation_uses_oauth_and_structured_review_without_memory_write(self):
         observed=[]

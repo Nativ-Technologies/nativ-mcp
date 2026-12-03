@@ -1,6 +1,6 @@
 # MCP localization capability audit
 
-Version 0.5.0 exposes 51 tools through the shared stdio/hosted server and the
+The full catalogue exposes 54 tools through the shared stdio/hosted server and the
 JSON tools adapter. This audit compares the existing public Python SDK workflows
 with the deployed API schema, plus the audio and subtitle review steps needed
 to complete those workflows. It does not expose internal administration,
@@ -25,6 +25,7 @@ The existing 21 tools retain their input/output schemas and implementations.
 | Delete a saved clone | `delete_saved_voice` |
 | Translate speaker turns together | `translate_dialogue` |
 | Dub audio/video, speaker voices and background music | `synthesize_audio`, `synthesize_audio_advanced` |
+| Dub, review and rerun multi-speaker video with the Playground dialogue workflow | `localize_video_dialogue`, `review_video_dialogue`, `rerun_video_dialogue` |
 | Video registration and remux | `register_video`, `remux_video` |
 | In-memory subtitle parsing/localization | `parse_subtitle`, `localize_subtitles` |
 | Saved subtitle upload, listing, localization and deletion | `upload_subtitle`, `list_subtitles`, `localize_subtitle_file`, `delete_subtitle` |

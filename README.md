@@ -119,7 +119,7 @@ Ask your AI assistant things like:
 
 ## Workflow reference
 
-The full server has **51 tools** in version 0.5.1. Use the
+The full server has **54 tools**. Use the
 [complete capability reference](docs/capabilities.md) for tool names and the
 [usage and output guide](docs/using-nativ.md) for context, files, review and export.
 The table below is a selection, not the complete catalogue.
@@ -133,7 +133,7 @@ The table below is a selection, not the complete catalogue.
 ### ChatGPT is a separate connection
 
 The full `https://mcp.usenativ.com/mcp` endpoint uses a Nativ API key and the
-51-tool catalogue. The focused `https://mcp.usenativ.com/chatgpt/mcp` endpoint
+54-tool catalogue. The focused `https://mcp.usenativ.com/chatgpt/mcp` endpoint
 uses OAuth and seven copy/image/context/memory tools. It does not accept a
 manually supplied Nativ API key or expose the full audio, subtitle and
 administration catalogue. A working endpoint is not evidence of public
@@ -173,6 +173,9 @@ See [authentication boundaries](docs/hosting.md#authentication-boundaries).
 | `transcribe_audio_detailed` | Return complete transcript segments, speaker IDs, timings and media IDs |
 | `translate_dialogue` | Translate related speaker turns together, with timing and review details |
 | `synthesize_audio_advanced` | Dub with speaker-specific voices, music, timing and complete review data |
+| `localize_video_dialogue` | Dub a multi-speaker video through the same workflow as Playground |
+| `review_video_dialogue` | Check a rendered dialogue dub without regenerating it |
+| `rerun_video_dialogue` | Regenerate selected dialogue turns and retain the rest of the draft |
 | `upload_subtitle` | Save an SRT/ITT source, with optional auto-localization |
 | `list_subtitles` | List saved subtitle sources and localized files |
 | `localize_subtitle_file` | Localize an already saved ITT source |
@@ -197,7 +200,7 @@ See [authentication boundaries](docs/hosting.md#authentication-boundaries).
 | `reorder_style_guides` | Save the order of style guides |
 | `submit_translation_feedback` | Save feedback or an approval rating |
 
-All 51 tools are shared by local and hosted MCP. Existing tools retain their
+All 54 tools are shared by local and hosted MCP. Existing tools retain their
 arguments and results. Voice cloning uses the existing API and requires the
 user’s ownership/permission confirmation. See the
 [workflow coverage audit](https://github.com/Nativ-Technologies/nativ-mcp/blob/main/docs/capabilities.md)

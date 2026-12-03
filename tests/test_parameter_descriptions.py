@@ -23,7 +23,11 @@ class ParameterDescriptionTests(unittest.IsolatedAsyncioTestCase):
             async with Client(server) as client:
                 tools = (await client.list_tools()).tools
             actual = [t.model_dump(mode='json', exclude_none=True) for t in tools]
-            self.assertEqual(without_descriptions(actual), baseline[name])
+            new_dialogue_tools = {"localize_video_dialogue", "review_video_dialogue", "rerun_video_dialogue"}
+            legacy = [tool for tool in actual if tool["name"] not in new_dialogue_tools]
+            self.assertEqual(without_descriptions(legacy), baseline[name])
+            if name == 'mcp':
+                self.assertEqual({tool["name"] for tool in actual} & new_dialogue_tools, new_dialogue_tools)
             for tool in tools:
                 for parameter, schema in tool.input_schema.get('properties', {}).items():
                     self.assertTrue(schema.get('description', '').strip(), (tool.name, parameter))

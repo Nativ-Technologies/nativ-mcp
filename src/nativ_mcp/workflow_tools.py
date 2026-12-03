@@ -6,10 +6,17 @@ separate from file input paths: they must never be treated as remote URLs.
 
 from __future__ import annotations
 
+import json
+import re
+from pathlib import Path
 from typing import Annotated, Any, Literal
 from urllib.parse import quote
+from uuid import uuid4
+
+import httpx
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
 from nativ_mcp.files import read_file, save_base64, save_bytes
@@ -46,6 +53,70 @@ def _ranges(ranges: list[dict[str, int]] | None) -> None:
             raise ValueError(
                 "Each speech range needs integer start_ms >= 0 and end_ms > start_ms."
             )
+
+
+def _dialogue_targets(values: list[dict[str, str]]) -> list[dict[str, str]]:
+    targets = []
+    seen = set()
+    for target in values:
+        code = target.get("language_code", "")
+        language = target.get("language", "").strip()
+        if not language or not re.fullmatch(r"[A-Za-z0-9_-]{2,10}", code) or code.lower() in seen:
+            raise ValueError("Provide a name and unique configured code for each target language.")
+        seen.add(code.lower())
+        targets.append({"language": language, "language_code": code})
+    return targets
+
+
+def _dialogue_render_request(target, draft, source, turns, voices, source_settings):
+    segments = [
+        dict(id=turn["id"], text=turn["translated_text"], original=turn["text"],
+             ai_translated=turn["translated_text"], speaker_id=turn["speaker_id"],
+             start_ms=turn["start_ms"], end_ms=turn["end_ms"])
+        for turn in draft["segments"]
+    ]
+    return dict(
+        **target, video_workflow="dialogue_v1", media_delivery="auto", tool="api",
+        voice_id=voices[segments[0]["speaker_id"]], speaker_voices=voices,
+        segments=segments, source_segments=turns, source_speakers=source.get("speakers", []),
+        source_transcript=source.get("transcript"), speech_islands=source.get("speech_islands", []),
+        video_id=source["video_id"], stem_id=source.get("stem_id"), source_duration_ms=source["duration_ms"],
+        keep_background_music=source_settings["keep_background_music"],
+        enterprise_long_form=source_settings["enterprise_long_form"],
+    )
+
+
+async def _read_dialogue_state(path: str) -> dict[str, Any]:
+    data, _, _ = await read_file(path)
+    state = json.loads(data)
+    if not isinstance(state, dict):
+        raise ValueError("Provide a saved dialogue state JSON file.")
+    return state
+
+
+async def _save_dialogue_state(state: dict[str, Any], path: str) -> str:
+    return await save_bytes(json.dumps(state).encode("utf-8"), path, "application/json")
+
+
+async def _save_dialogue_render(result: dict[str, Any], request: dict[str, Any], path: str) -> dict[str, Any]:
+    video_base64 = result.get("video_base64")
+    video_url = result.get("video_download_url") or result.get("video_url")
+    if not result.get("audio_base64") or not (video_base64 or video_url):
+        raise RuntimeError("Dialogue synthesis did not return both audio and video.")
+    output = {key: value for key, value in result.items() if key != "render_request" and not key.endswith("_base64")}
+    output["audio_url_or_path"] = await save_base64(result["audio_base64"], path)
+    output["video_url_or_path"] = (
+        await save_base64(video_base64, str(Path(path).with_suffix(".mp4"))) if video_base64 else video_url
+    )
+    metadata = result["metadata"]
+    timing = metadata["narration_timing"]
+    rendered_segments = timing.get("rendered_segments")
+    if rendered_segments:
+        request = {**request, "segments": rendered_segments}
+    state = dict(render_request=request, voice_audio_base64=result.get("voice_audio_base64") or result["audio_base64"],
+                 bed_audio_base64=result.get("bed_audio_base64"), timing=timing, reports=[])
+    output["review_state_url_or_path"] = await _save_dialogue_state(state, path + ".review.json")
+    return output
 
 
 def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
@@ -301,6 +372,185 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
                 video_output_path or str(Path(output_path).with_suffix(".mp4")),
             )
         return output
+
+    @mcp.tool()
+    async def review_video_dialogue(
+        review_state_path: Annotated[str, Field(description="Review state from a dialogue dub or rerun, as a local path or hosted artifact URL.")],
+        output_path: Annotated[str, Field(description="Filename for updated review state with QC findings.")] = "video-qc.json",
+    ) -> dict[str, Any]:
+        """Run Playground's optional dialogue QC without regenerating the video."""
+        state = await _read_dialogue_state(review_state_path)
+        result = await get_client()._request(
+            "POST", "/audio/video/review", json_body={**state, "include_overall": True}
+        )
+        state["reports"] = result["reports"]
+        result["review_state_url_or_path"] = await _save_dialogue_state(state, output_path)
+        return result
+
+    @mcp.tool()
+    async def rerun_video_dialogue(
+        review_state_path: Annotated[str, Field(description="Latest saved dialogue review state, as a local path or hosted artifact URL.")],
+        selected_ids: Annotated[list[str], Field(min_length=1, max_length=200, description="Dialogue turn IDs to rerun from the latest draft or QC report.")],
+        output_path: Annotated[str, Field(description="Output audio filename; the MP4 and next review state use the same stem.")] = "video-rerun.wav",
+        preserve_script: Annotated[bool, Field(description="Keep the selected dialogue wording while retrying the performance.")] = False,
+    ) -> dict[str, Any]:
+        """Rerun selected turns through Playground's repair endpoint.
+
+        Use the returned review state for further work. Earlier QC findings
+        apply to the earlier render.
+        """
+        state = await _read_dialogue_state(review_state_path)
+        try:
+            result = await get_client()._request(
+                "POST", "/audio/video/rerun",
+                json_body={**state, "selected_ids": selected_ids, "preserve_script": preserve_script},
+            )
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 422:
+                try:
+                    body = exc.response.json()
+                except ValueError:
+                    body = {}
+                detail = body.get("detail") if isinstance(body, dict) else None
+                if isinstance(detail, str):
+                    raise ToolError(detail) from exc
+            raise
+        return await _save_dialogue_render(result, result["render_request"], output_path)
+
+    @mcp.tool()
+    async def localize_video_dialogue(
+        file_path: Annotated[str, Field(description="Source video local path, or public HTTPS URL when hosted.")],
+        target_languages: Annotated[list[dict[str, str]], Field(min_length=1, description="Target languages from get_languages, each with language and language_code.")],
+        output_prefix: Annotated[str, Field(description="Prefix for the output audio, video and resumable job files.")] = "localized-video",
+        speaker_voices: Annotated[dict[str, str] | None, Field(description="Mapping from detected speaker ID to a preset or saved voice ID.")] = None,
+        confirm_ownership: Annotated[bool, Field(description="True only if the user confirmed permission to clone every unmapped actor.")] = False,
+        context: Annotated[str, Field(description="Optional scene brief, including audience, register or character guidance.")] = "",
+        source_language_code: Annotated[str, Field(description="Optional source-language hint; empty uses automatic detection.")] = "",
+        keep_background_music: Annotated[bool, Field(description="Keep the original background bed in the export.")] = True,
+        enterprise_long_form: Annotated[bool, Field(description="Request the workspace's enterprise long-form duration limit.")] = False,
+        run_qc: Annotated[bool, Field(description="Run optional dialogue QC after each render.")] = False,
+        job_state_path: Annotated[str, Field(description="Job state path or hosted artifact URL for resuming an unfinished dub.")] = "",
+    ) -> dict[str, Any]:
+        """Dub a multi-speaker video through the same backend workflow as Playground.
+
+        Uses billed synthesis. Review is optional. Resume from the saved job
+        state to reuse source analysis, drafts and completed languages.
+        """
+        targets = _dialogue_targets(target_languages)
+        source_settings = dict(
+            file_path=file_path, context=context, source_language_code=source_language_code,
+            keep_background_music=keep_background_music, enterprise_long_form=enterprise_long_form,
+        )
+        client = get_client()
+        try:
+            capability = await client._request("GET", "/audio/video/workflow")
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 404:
+                raise ToolError("The connected backend does not support dialogue_v1.") from exc
+            raise
+        if capability.get("video_workflow") != "dialogue_v1":
+            raise ToolError("The connected backend does not support dialogue_v1.")
+
+        if job_state_path:
+            job = await _read_dialogue_state(job_state_path)
+            if job.get("video_workflow") != "dialogue_v1" or job.get("source_settings") != source_settings:
+                raise ValueError("Resume with the same video and source settings used to create this job.")
+            output_prefix = job["output_prefix"]
+        else:
+            if output_prefix == "localized-video":
+                output_prefix += "-" + uuid4().hex[:12]
+            file = await read_file(file_path)
+            form = {
+                "speaker_count": "0", "video_workflow": "dialogue_v1",
+                "keep_background_music": str(keep_background_music).lower(),
+                "enterprise_long_form": str(enterprise_long_form).lower(),
+            }
+            if source_language_code:
+                form["source_language_code"] = source_language_code
+            source = await client._request_multipart(
+                "/audio/transcribe", files={"file": (file[1], file[0], file[2])}, data=form
+            )
+            if not source.get("video_id"):
+                raise ValueError("Dialogue dubbing requires a video upload.")
+            if keep_background_music and not source.get("stem_id"):
+                raise ValueError("Background separation did not complete. Retry source preparation.")
+            prepared = await client._request(
+                "POST", "/audio/video/prepare",
+                json_body={"segments": source["segments"], "source_duration_ms": source["duration_ms"]},
+            )
+            job = {
+                "video_workflow": "dialogue_v1", "source_settings": source_settings, "output_prefix": output_prefix,
+                "source": {key: value for key, value in source.items() if key not in ("words",) and not key.endswith("_base64")},
+                "segments": prepared["segments"], "speaker_voices": {}, "languages": {},
+            }
+
+        source = job["source"]
+        turns = job["segments"]
+        speaker_ids = list(dict.fromkeys(turn["speaker_id"] for turn in turns))
+        if len(speaker_ids) < 2:
+            raise ValueError("One speaker detected. Use the narration tools for a single speaker.")
+        voices = job["speaker_voices"]
+        for speaker, voice in (speaker_voices or {}).items():
+            if speaker in voices and voices[speaker] != voice:
+                raise ValueError("Voice selections changed. Start a new job to change an assigned voice.")
+        voices.update(speaker_voices or {})
+        state_path = await _save_dialogue_state(job, output_prefix + ".job.json")
+        missing = [speaker for speaker in speaker_ids if not voices.get(speaker)]
+        if missing and not confirm_ownership:
+            return dict(status="needs_voices", speaker_ids=speaker_ids, missing_speaker_ids=missing,
+                        job_state_url_or_path=state_path)
+        for speaker in missing:
+            ranges = [
+                {"start_ms": turn["start_ms"], "end_ms": turn["end_ms"]}
+                for turn in source["segments"] if turn["speaker_id"] == speaker
+            ]
+            clone = await create_byo_voice(
+                file_path, confirm_ownership=True, name=f"Video {speaker}",
+                language_code=targets[0]["language_code"], clip_reference=True, clip_ranges=ranges,
+            )
+            voices[speaker] = clone["voice_id"]
+            state_path = await _save_dialogue_state(job, output_prefix + ".job.json")
+
+        selected_voices = {speaker: voices[speaker] for speaker in speaker_ids}
+        outputs = job["languages"]
+        for target in targets:
+            code = target["language_code"]
+            output = outputs.setdefault(code, {})
+            output.pop("error", None)
+            try:
+                if not output.get("video_url_or_path"):
+                    if not output.get("draft"):
+                        output["draft"] = await client._request(
+                            "POST", "/audio/video/translate",
+                            json_body={
+                                "segments": turns, "speakers": source.get("speakers", []),
+                                "translation": {
+                                    **target, "text": json.dumps([turn["text"] for turn in turns]),
+                                    "source_language_code": source_language_code or source.get("detected_language") or "auto",
+                                    "context": context, "tool": "api",
+                                },
+                            },
+                        )
+                        state_path = await _save_dialogue_state(job, output_prefix + ".job.json")
+                    request = _dialogue_render_request(
+                        target, output["draft"], source, turns, selected_voices, source_settings
+                    )
+                    render = await client.synthesize_audio(request)
+                    output.update(await _save_dialogue_render(render, request, f"{output_prefix}-{code}.wav"))
+                if run_qc and not output.get("qc"):
+                    output["qc"] = await review_video_dialogue(
+                        output["review_state_url_or_path"], f"{output_prefix}-{code}.qc.json"
+                    )
+            except httpx.HTTPStatusError as exc:
+                output["error"] = {"detail": "Video workflow stage rejected by the backend.", "status_code": exc.response.status_code}
+            except httpx.RequestError:
+                output["error"] = {"detail": "Video workflow connection failed. Resume to retry the unfinished stage."}
+            state_path = await _save_dialogue_state(job, output_prefix + ".job.json")
+
+        results = {target["language_code"]: outputs[target["language_code"]] for target in targets}
+        complete = all(output.get("video_url_or_path") and not output.get("error") for output in results.values())
+        return dict(status="complete" if complete else "needs_attention", video_workflow="dialogue_v1",
+                    languages=results, job_state_url_or_path=state_path)
 
     @mcp.tool()
     async def upload_subtitle(

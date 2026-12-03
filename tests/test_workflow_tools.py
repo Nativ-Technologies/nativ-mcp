@@ -157,7 +157,7 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
                     without_descriptions({key: current[name].get(key) for key in schemas}),
                     without_descriptions(schemas)
                 )
-        self.assertEqual(len(current), 51)
+        self.assertEqual(len(current), 54)
 
     async def test_all_new_tools_send_requests_matching_production_contract(self):
         f = str(self.file)
@@ -353,7 +353,8 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         ]
         async with Client(mcp) as client:
             tools = {tool.name for tool in (await client.list_tools()).tools}
-        self.assertEqual({name for name, *_ in cases}, tools - set(ORIGINAL))
+        dialogue_tools = {"localize_video_dialogue", "review_video_dialogue", "rerun_video_dialogue"}
+        self.assertEqual({name for name, *_ in cases}, tools - set(ORIGINAL) - dialogue_tools)
         for name, args, method, path in cases:
             with self.subTest(tool=name):
                 before = len(self.requests)

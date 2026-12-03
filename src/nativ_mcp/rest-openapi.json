@@ -2641,6 +2641,209 @@
           }
         ]
       }
+    },
+    "/audio/video/prepare": {
+      "post": {
+        "tags": [
+          "audio"
+        ],
+        "summary": "Prepare Video Dialogue",
+        "description": "Normalize measured ASR fragments into complete actor turns, without QC.",
+        "operationId": "prepare_video_dialogue_audio_video_prepare_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AudioVideoSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "NativAPIKey": []
+          }
+        ]
+      }
+    },
+    "/audio/video/rerun": {
+      "post": {
+        "tags": [
+          "audio"
+        ],
+        "summary": "Rerun Video",
+        "operationId": "rerun_video_audio_video_rerun_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "NativAPIKey": []
+          }
+        ]
+      }
+    },
+    "/audio/video/review": {
+      "post": {
+        "tags": [
+          "audio"
+        ],
+        "summary": "Review Video",
+        "operationId": "review_video_audio_video_review_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "NativAPIKey": []
+          }
+        ]
+      }
+    },
+    "/audio/video/translate": {
+      "post": {
+        "tags": [
+          "audio"
+        ],
+        "summary": "Translate Video Dialogue",
+        "description": "Shared full-scene draft endpoint for dashboard and API/MCP clients.",
+        "operationId": "translate_video_dialogue_audio_video_translate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AudioVideoTranslateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "NativAPIKey": []
+          }
+        ]
+      }
+    },
+    "/audio/video/workflow": {
+      "get": {
+        "tags": [
+          "audio"
+        ],
+        "summary": "Video Dialogue Workflow",
+        "description": "Let adapters verify backend compatibility before starting paid work.",
+        "operationId": "video_dialogue_workflow_audio_video_workflow_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "NativAPIKey": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -5841,6 +6044,25 @@
             },
             "type": "array",
             "title": "Speakers"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/AudioTranscriptWord"
+            },
+            "type": "array",
+            "title": "Words"
+          },
+          "video_source_quality": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Source Quality"
           }
         },
         "type": "object",
@@ -5941,6 +6163,27 @@
             "type": "boolean",
             "title": "Enterprise Long Form",
             "default": false
+          },
+          "video_quality": {
+            "type": "boolean",
+            "title": "Video Quality",
+            "default": false
+          },
+          "video_workflow": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Workflow"
+          },
+          "stream_source": {
+            "type": "boolean",
+            "title": "Stream Source",
+            "default": false
           }
         },
         "type": "object",
@@ -5973,6 +6216,50 @@
               }
             ],
             "title": "Video Base64"
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
+          },
+          "video_download_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Download Url"
+          },
+          "video_asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Asset Id"
+          },
+          "video_url_expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url Expires At"
           },
           "video_mime_type": {
             "anyOf": [
@@ -6028,6 +6315,18 @@
       },
       "AudioSynthesizeMetadata": {
         "properties": {
+          "workflow_manifest": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Manifest"
+          },
           "cost": {
             "type": "integer",
             "title": "Cost"
@@ -6087,6 +6386,18 @@
               }
             ],
             "title": "Bed Mode"
+          },
+          "narration_timing": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narration Timing"
           }
         },
         "type": "object",
@@ -6107,6 +6418,28 @@
       },
       "AudioSynthesizeRequest": {
         "properties": {
+          "video_workflow": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "dialogue_v1"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Workflow"
+          },
+          "media_delivery": {
+            "type": "string",
+            "enum": [
+              "inline",
+              "urls",
+              "auto"
+            ],
+            "title": "Media Delivery",
+            "default": "inline"
+          },
           "language": {
             "type": "string",
             "minLength": 2,
@@ -6221,6 +6554,142 @@
               }
             ],
             "title": "Speaker Voices"
+          },
+          "timing_mode": {
+            "type": "string",
+            "enum": [
+              "legacy",
+              "natural_passages_v1",
+              "speaker_turns_v1",
+              "source_windows_v1",
+              "native_turns_v2"
+            ],
+            "title": "Timing Mode",
+            "default": "legacy"
+          },
+          "source_segments": {
+            "items": {
+              "$ref": "#/components/schemas/AudioTranscriptSegment"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Source Segments"
+          },
+          "preserve_source_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Preserve Source Ids"
+          },
+          "source_voice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Voice Id"
+          },
+          "allow_speed_confirmation": {
+            "type": "boolean",
+            "title": "Allow Speed Confirmation",
+            "default": false
+          },
+          "automatic_timing_repair": {
+            "type": "boolean",
+            "title": "Automatic Timing Repair",
+            "default": false
+          },
+          "narration_pause_anchors": {
+            "items": {
+              "$ref": "#/components/schemas/NarrationPauseAnchor"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Narration Pause Anchors"
+          },
+          "video_quality": {
+            "type": "boolean",
+            "title": "Video Quality",
+            "default": false
+          },
+          "video_review_mode": {
+            "type": "string",
+            "enum": [
+              "blocking",
+              "on_demand"
+            ],
+            "title": "Video Review Mode",
+            "default": "blocking"
+          },
+          "quality_timing_feedback": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Quality Timing Feedback"
+          },
+          "voice_directions": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "type": "object",
+            "maxProperties": 8,
+            "title": "Voice Directions"
+          },
+          "source_speakers": {
+            "items": {
+              "$ref": "#/components/schemas/AudioSpeakerProfile"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Source Speakers"
+          },
+          "timing_repair_brief": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AudioTimingRepairBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_window_tolerance_ms": {
+            "type": "integer",
+            "maximum": 150.0,
+            "minimum": 0.0,
+            "title": "Source Window Tolerance Ms",
+            "default": 0
+          },
+          "timing_confirmation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timing Confirmation Id"
+          },
+          "approved_turn_rates": {
+            "additionalProperties": {
+              "type": "number",
+              "maximum": 4.0,
+              "exclusiveMinimum": 1.25
+            },
+            "type": "object",
+            "title": "Approved Turn Rates"
           }
         },
         "type": "object",
@@ -6384,6 +6853,12 @@
               }
             ],
             "title": "Voice Id"
+          },
+          "performance_direction": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Performance Direction",
+            "default": ""
           }
         },
         "type": "object",
@@ -6445,6 +6920,298 @@
           "audio_base64"
         ],
         "title": "AudioRemuxRequest"
+      },
+      "AudioVideoSourceRequest": {
+        "properties": {
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/AudioVideoSourceTurn"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Segments"
+          },
+          "source_duration_ms": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Source Duration Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "segments",
+          "source_duration_ms"
+        ],
+        "title": "AudioVideoSourceRequest"
+      },
+      "AudioVideoSourceTurn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "start_ms": {
+            "type": "integer",
+            "title": "Start Ms",
+            "default": 0
+          },
+          "end_ms": {
+            "type": "integer",
+            "title": "End Ms",
+            "default": 0
+          },
+          "speaker_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker Id"
+          },
+          "source_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Source Ids"
+          },
+          "target_language_by_output": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Target Language By Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "AudioVideoSourceTurn"
+      },
+      "VideoReviewRequest": {
+        "properties": {
+          "render_request": {
+            "$ref": "#/components/schemas/AudioSynthesizeRequest"
+          },
+          "voice_audio_base64": {
+            "type": "string",
+            "maxLength": 140000000,
+            "minLength": 1,
+            "title": "Voice Audio Base64"
+          },
+          "bed_audio_base64": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 140000000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bed Audio Base64"
+          },
+          "timing": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Timing"
+          },
+          "include_overall": {
+            "type": "boolean",
+            "title": "Include Overall",
+            "default": false
+          },
+          "preserve_script": {
+            "type": "boolean",
+            "title": "Preserve Script",
+            "default": false
+          },
+          "selected_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Selected Ids"
+          },
+          "reports": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Reports"
+          },
+          "timing_issues": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Timing Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "render_request",
+          "voice_audio_base64"
+        ],
+        "title": "VideoReviewRequest"
+      },
+      "AudioTimingRepairBrief": {
+        "properties": {
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "glossary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Glossary"
+          },
+          "formality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formality"
+          },
+          "campaign_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Ids"
+          },
+          "source_language": {
+            "type": "string",
+            "title": "Source Language",
+            "default": "Detect from the full source scene"
+          },
+          "source_language_code": {
+            "type": "string",
+            "title": "Source Language Code",
+            "default": "auto"
+          }
+        },
+        "type": "object",
+        "title": "AudioTimingRepairBrief"
+      },
+      "AudioVideoTranslateRequest": {
+        "properties": {
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/AudioTranscriptSegment"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Segments"
+          },
+          "speakers": {
+            "items": {
+              "$ref": "#/components/schemas/AudioSpeakerProfile"
+            },
+            "type": "array",
+            "title": "Speakers"
+          },
+          "translation": {
+            "$ref": "#/components/schemas/TranslationRequest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "segments",
+          "translation"
+        ],
+        "title": "AudioVideoTranslateRequest"
+      },
+      "AudioTranscriptWord": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "start_ms": {
+            "type": "integer",
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "title": "End Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "start_ms",
+          "end_ms"
+        ],
+        "title": "AudioTranscriptWord"
+      },
+      "NarrationPauseAnchor": {
+        "properties": {
+          "source_after_ms": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Source After Ms"
+          },
+          "after_text": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "After Text"
+          },
+          "before_text": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Before Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_after_ms",
+          "after_text",
+          "before_text"
+        ],
+        "title": "NarrationPauseAnchor"
       }
     }
   }
