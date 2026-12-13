@@ -360,6 +360,117 @@ async def get_brand_voice() -> str:
     return f"**Brand Voice Prompt:**\n\n{prompt}"
 
 
+def _creator_languages(value: str) -> list[dict[str, str]]:
+    import json
+
+    text = value.strip()
+    if text.startswith("["):
+        parsed = json.loads(text)
+    else:
+        parsed = []
+        for item in text.split(","):
+            name, _, code = item.partition(":")
+            if name.strip() and code.strip():
+                parsed.append({"name": name.strip(), "code": code.strip()})
+    if not isinstance(parsed, list) or not parsed:
+        raise ValueError("Pass languages as Spanish (Mexico):es-MX, or a JSON list of {name, code}.")
+    languages = []
+    for item in parsed:
+        if not isinstance(item, dict):
+            raise ValueError("Each language needs a name and a code.")
+        name = str(item.get("name") or "").strip()
+        code = str(item.get("code") or "").strip()
+        if not name or not code:
+            raise ValueError("Each language needs a name and a code.")
+        languages.append({"name": name, "code": code})
+    return languages
+
+
+@mcp.tool()
+async def creator_studio() -> str:
+    """List the creator studio: connected accounts and videos, without tokens.
+
+    Each connected creator account has its own style guide. voice_ready means
+    that account's guide is available for later localizations.
+    """
+    client = _get_client()
+    result = await client.creator_studio()
+    accounts = result.get("accounts") or []
+    sources = result.get("sources") or []
+    lines = ["**Creator studio**\n"]
+    for account in accounts:
+        if not account.get("connected"):
+            continue
+        name = account.get("display_name") or account.get("label") or account.get("platform")
+        guide = "style guide ready" if account.get("voice_ready") else "style guide not ready"
+        lines.append(f"- {name} ({account.get('platform')}): {guide}")
+    if len(lines) == 1:
+        lines.append("No creator account is connected.")
+    lines.append("")
+    for source in sources[:30]:
+        title = source.get("title") or source.get("source_url") or source.get("id")
+        lines.append(f"- {title} [{source.get('id')}]")
+    if not sources:
+        lines.append("No videos yet. Add one with add_creator_video.")
+    return "\n".join(lines)
+
+
+@mcp.tool()
+async def add_creator_video(url: str) -> str:
+    """Add a video by link to the creator studio.
+
+    Args:
+        url: A YouTube, Instagram, TikTok, LinkedIn, or Facebook video link.
+    """
+    client = _get_client()
+    result = await client.add_creator_video(url)
+    source = result.get("source") or {}
+    title = source.get("title") or url
+    return f"Added {title}. Source id: {source.get('id')}."
+
+
+@mcp.tool()
+async def prepare_creator_languages(source_id: str, languages: str) -> str:
+    """Prepare localized versions of one creator video.
+
+    This starts the same preparation the studio uses. It spends credits.
+
+    Args:
+        source_id: The video id from creator_studio or add_creator_video.
+        languages: Comma-separated Name:code pairs, such as
+            Spanish (Mexico):es-MX, Hindi:hi-IN. A JSON list of
+            objects with name and code is also accepted.
+    """
+    client = _get_client()
+    chosen = _creator_languages(languages)
+    result = await client.prepare_creator_languages(source_id, chosen)
+    source = result.get("source") or {}
+    versions = source.get("versions") or []
+    queued = [item.get("language") for item in versions if item.get("status") in {"queued", "processing", "requested"}]
+    names = ", ".join(name for name in queued if name) or ", ".join(item["name"] for item in chosen)
+    return f"Preparation started for {names}."
+
+
+@mcp.tool()
+async def creator_style_guide(platform: str) -> str:
+    """Read the style guide for the creator account currently connected on a platform.
+
+    The guide belongs to that creator account. Signing in again rewrites it
+    from the current profile and videos. Another account on the same platform
+    keeps a different guide.
+
+    Args:
+        platform: youtube, instagram, tiktok, linkedin, or facebook.
+    """
+    client = _get_client()
+    result = await client.creator_style_guide(platform)
+    guide = str(result.get("guide") or "").strip()
+    account = result.get("external_account_id") or platform
+    if not guide:
+        return f"No style guide yet for the {platform} account that is connected."
+    return f"**Style guide for {account}**\n\n{guide}"
+
+
 @mcp.tool()
 async def extract_image_text(image_path: str) -> str:
     """Extract text segments from an image, in reading order (OCR).

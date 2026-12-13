@@ -185,6 +185,24 @@ class NativClient:
     async def get_brand_prompt(self) -> dict[str, Any]:
         return await self._request("GET", "/style-guide/prompt")
 
+    # -- Creators -----------------------------------------------------------
+
+    async def creator_studio(self) -> dict[str, Any]:
+        return await self._request("GET", "/creators/studio")
+
+    async def add_creator_video(self, url: str) -> dict[str, Any]:
+        return await self._request("POST", "/creators/sources", json_body={"url": url})
+
+    async def prepare_creator_languages(self, source_id: str, languages: list[dict[str, str]]) -> dict[str, Any]:
+        return await self._request(
+            "POST",
+            f"/creators/sources/{source_id}/versions",
+            json_body={"languages": languages},
+        )
+
+    async def creator_style_guide(self, platform: str) -> dict[str, Any]:
+        return await self._request("GET", f"/creators/accounts/{platform}/guide")
+
     async def get_combined_prompt(self) -> dict[str, Any]:
         return await self._request("GET", "/style-guide/combined")
 
