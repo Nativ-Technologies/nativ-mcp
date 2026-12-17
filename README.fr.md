@@ -49,7 +49,7 @@ Ajoutez cette configuration à votre client MCP :
 }
 ```
 
-#### <a name="cursor-cursormcpjson-in-your-project-or-cursormcpjson-globally"></a>Curseur (`.cursor/mcp.json` dans votre projet ou `~/.cursor/mcp.json` au niveau global)
+#### <a name="cursor-cursormcpjson-in-your-project-or-cursormcpjson-globally"></a>Cursor (`.cursor/mcp.json` dans votre projet ou `~/.cursor/mcp.json` au niveau global)
 
 ```json
 {
