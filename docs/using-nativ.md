@@ -5,7 +5,7 @@ Checked against the full 0.5.0 tool catalogue and public JSON schema on
 
 ## Choose the contract before the tool
 
-Local stdio and hosted `/mcp` expose the full 51-tool catalogue. The JSON adapter
+Local stdio and hosted `/mcp` expose the full 54-tool catalogue. The JSON adapter
 exposes those operations at `/tools/{tool_name}` with JSON request bodies.
 The focused OAuth `/chatgpt/mcp` endpoint has seven different tools. See
 [the authentication table](hosting.md#authentication-boundaries).
