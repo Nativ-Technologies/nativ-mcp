@@ -15,7 +15,7 @@ La localisation par IA pour tout outil compatible avec MCP : [Claude Code](https
 
 - **Traduisez dans votre contexte** — Localisez chaînes, textes et contenus depuis votre éditeur, sans ouvrir de navigateur.
 - **Respectez votre mémoire de traduction** — Nativ la consulte avant chaque traduction pour garantir la cohérence de votre projet.
-- **Appliquez votre voix de marque** — Nativ respecte automatiquement le ton, le registre et les guides de style de votre équipe.
+- **Appliquez votre voix de marque** — Nativ respecte automatiquement le ton, la formalité et les guides de style de votre équipe.
 - **Révisez et approuvez** — Ajoutez les traductions approuvées à votre mémoire depuis l’éditeur pour améliorer les prochaines traductions.
 - **Utilisez plusieurs formats** — Nativ prend en charge JSON, CSV, Markdown et le texte libre.
 
@@ -27,13 +27,15 @@ Les clients API qui n’acceptent que JSON peuvent importer [le schéma des outi
 
 ### <a name="1-get-a-nativ-api-key"></a>1. Créez une clé API Nativ
 
-Inscrivez-vous sur [dashboard.usenativ.com](https://dashboard.usenativ.com), ouvrez **Paramètres → Clés API**, puis créez une clé. Elle ressemble à `nativ_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`.
+Inscrivez-vous sur [dashboard.usenativ.com](https://dashboard.usenativ.com), ouvrez **Settings → API Keys**, puis créez une clé. Elle ressemble à `nativ_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`.
 
 ### <a name="2-install"></a>2. Installez le serveur
 
-Ajoutez cette configuration à votre client MCP :
+Ajoutez cette configuration à votre client MCP. Les exemples `npx` ci-dessous nécessitent macOS ou Linux.
 
-#### <a name="claude-code-claude-desktop-claudeclaudedesktopconfigjson"></a>Claude Code / Claude Desktop (`~/.claude/claude_desktop_config.json`)
+#### <a name="claude-code-claude-desktop"></a>Claude Code / Claude Desktop
+
+Pour Claude Desktop, modifiez `~/Library/Application Support/Claude/claude_desktop_config.json` sur macOS ou `%APPDATA%\Claude\claude_desktop_config.json` sous Windows. Pour Claude Code, ajoutez la même entrée `mcpServers` dans `~/.claude.json` ou dans un fichier `.mcp.json` du projet.
 
 ```json
 {
@@ -81,7 +83,7 @@ Ajoutez cette configuration à votre client MCP :
 }
 ```
 
-> **Remarque :** `npx` télécharge automatiquement le paquet au premier lancement ; vous n’avez pas besoin de l’installer manuellement. Si votre ordinateur ne dispose pas de `uv`, le paquet l’installe aussi au premier lancement.
+> **Remarque :** `npx` télécharge automatiquement le paquet au premier lancement ; vous n’avez pas besoin de l’installer manuellement. Sur macOS et Linux, si `uv` n’est pas déjà installé, le wrapper l’installe automatiquement au premier lancement. Le wrapper appelle les commandes Unix `which` et `sh` ; il ne fonctionne donc pas sous Windows natif. Sous Windows, installez `uv` et utilisez la configuration `uvx` ci-dessous.
 >
 > <details><summary>Autre méthode : utilisez directement <code>uvx</code></summary>
 >
@@ -144,7 +146,7 @@ Consultez les [limites d’authentification](docs/hosting.md#authentication-boun
 | `translate_batch` | Traduire plusieurs textes vers une même langue en un seul appel |
 | `search_translation_memory` | Rechercher des traductions existantes dans la mémoire |
 | `add_translation_memory_entry` | Ajouter une traduction approuvée à la mémoire pour la réutiliser |
-| `get_languages` | Lister les langues configurées et leurs paramètres de registre et de style |
+| `get_languages` | Lister les langues configurées et leurs paramètres de formalité et de style |
 | `get_translation_memory_stats` | Consulter les statistiques de la mémoire : nombre total d’entrées, sources et répartition |
 | `get_style_guides` | Lister les guides de style, leur contenu et leur état |
 | `get_brand_voice` | Lire les consignes de voix de marque appliquées aux traductions |
@@ -152,7 +154,7 @@ Consultez les [limites d’authentification](docs/hosting.md#authentication-boun
 | `localize_image` | Remplacer le texte d’une image par sa traduction sans modifier la mise en page ni les éléments graphiques |
 | `check_image_cultural_fit` | Repérer les risques culturels d’une image selon les marchés cibles |
 | `transcribe_audio` | Transcrire un fichier audio ou vidéo local (brouillon gratuit ; la synthèse est facturée) |
-| `parse_audio_script` | Analyser un script (.txt/.docx/.pdf/.srt) au lieu de transcrire un enregistrement |
+| `parse_audio_script` | Analyser un script (.txt/.docx/.pdf/.srt/.itt) au lieu de transcrire un enregistrement |
 | `list_voices` | Lister les voix disponibles pour le doublage |
 | `preview_voice` | Enregistrer un court aperçu vocal au format WAV |
 | `get_voice_consent_script` | Obtenir le texte de consentement requis pour le clonage vocal |
@@ -162,7 +164,7 @@ Consultez les [limites d’authentification](docs/hosting.md#authentication-boun
 | `parse_subtitle` | Analyser un SRT/ITT local pour en extraire les sous-titres horodatés |
 | `localize_subtitles` | Traduire des sous-titres en mémoire à partir d’un SRT/ITT et/ou de la transcription vidéo |
 | `clone_voice` | Créer un clone vocal Google à partir d’un échantillon de voix et d’un consentement oral |
-| `create_byo_voice` | Créer et enregistrer un clone vocal original à partir d’un fichier audio/vidéo, ou un clone Google avec consentement |
+| `create_byo_voice` | Créer et enregistrer un clone de la voix du locuteur d’origine à partir d’un fichier audio/vidéo, ou un clone Google avec consentement |
 | `delete_saved_voice` | Supprimer un clone vocal enregistré sur demande |
 | `get_audio_capabilities` | Consulter les limites de durée des médias et les critères d’admissibilité des contenus longs |
 | `transcribe_audio_detailed` | Obtenir la transcription complète avec segments, identifiants des locuteurs, horodatages et identifiants des médias |
@@ -183,8 +185,8 @@ Consultez les [limites d’authentification](docs/hosting.md#authentication-boun
 | `update_translation_memory_entry` | Modifier une entrée existante ou activer/désactiver son utilisation |
 | `delete_translation_memory_entry` | Supprimer une entrée de mémoire sur demande |
 | `list_language_settings` | Lire les paramètres linguistiques complets et leurs identifiants |
-| `get_language_formality_options` | Lister les registres disponibles |
-| `update_language_formality` | Enregistrer le registre d’une langue de l’espace de travail |
+| `get_language_formality_options` | Lister les niveaux de formalité disponibles |
+| `update_language_formality` | Enregistrer le niveau de formalité d’une langue de l’espace de travail |
 | `update_language_custom_style` | Enregistrer ou effacer les consignes de style propres à une langue |
 | `list_style_guides` | Lire le contenu complet des guides de style et leurs identifiants |
 | `get_combined_prompt` | Lire les consignes de marque et les guides de style activés |
@@ -208,9 +210,9 @@ pour voir les exemples de doublage avec une voix originale et de sous-titres enr
 | `nativ://brand-prompt` | Consignes de voix de marque (JSON) |
 | `nativ://tm/stats` | Statistiques de la mémoire de traduction (JSON) |
 
-## <a name="prompts"></a>Instructions
+## <a name="prompts"></a>Prompts
 
-| Instruction | Description |
+| Prompt | Description |
 |--------|-------------|
 | `localize-content` | Parcours guidé pour localiser du contenu dans les langues cibles |
 | `review-translation` | Vérifier une traduction à l’aide de la mémoire, des guides de style et de la voix de marque |
@@ -221,44 +223,44 @@ pour voir les exemples de doublage avec une voix originale et de sous-titres enr
 ### <a name="translate-a-marketing-headline"></a>Traduire un titre marketing
 
 ```
-You: Translate "The future of luxury, delivered" to French and Japanese
+Vous : Traduisez "The future of luxury, delivered" en français et en japonais
 
-AI: [calls translate tool for each language]
+IA : [appelle translate pour chaque langue]
 
-Translation (French): "L'avenir du luxe, livré chez vous"
-  TM Match: 0% — new translation, no prior TM entries
-  Rationale: "Livré chez vous" adds a personal touch absent from the literal
-  "livré", aligning with the brand's premium yet approachable voice.
+Traduction (français) : "L'avenir du luxe, livré chez vous"
+  Correspondance TM : 0 % — nouvelle traduction, aucune entrée TM antérieure
+  Justification : "Livré chez vous" ajoute une touche personnelle absente du
+  sens littéral de "livré", en accord avec la voix premium mais accessible de la marque.
 
-Translation (Japanese): "ラグジュアリーの未来を、あなたの元へ"
-  TM Match: 45% partial — similar pattern found in TM from brand_voice source
+Traduction (japonais) : "ラグジュアリーの未来を、あなたの元へ"
+  Correspondance TM : 45 % partielle — motif similaire trouvé dans la TM (source brand_voice)
 ```
 
 ### <a name="check-existing-translations"></a>Vérifier les traductions existantes
 
 ```
-You: Do we have translations for "Add to cart" in our TM?
+Vous : Avons-nous des traductions de "Add to cart" dans notre TM ?
 
-AI: [calls search_translation_memory]
+IA : [appelle search_translation_memory]
 
-TM Search Results for "Add to cart" (3 matches):
-- 95% [strong] "Add to cart" → "Ajouter au panier" (source: approved)
-- 95% [strong] "Add to cart" → "In den Warenkorb" (source: brand_voice)
-- 72% [partial] "Add items to cart" → "Ajouter des articles" (source: phrase_tm)
+Résultats TM pour "Add to cart" (3 correspondances) :
+- 95% [fort] "Add to cart" → "Ajouter au panier" (source : approved)
+- 95% [fort] "Add to cart" → "In den Warenkorb" (source : brand_voice)
+- 72% [partiel] "Add items to cart" → "Ajouter des articles" (source : phrase_tm)
 ```
 
 ### <a name="batch-localize-i18n-strings"></a>Localiser des chaînes i18n par lot
 
 ```
-You: Localize these to French:
+Vous : Localisez ces chaînes en français :
   - "Sign up"
   - "Log in"
   - "Forgot password?"
   - "Continue with Google"
 
-AI: [calls translate_batch]
+IA : [appelle translate_batch]
 
-Batch translation to French (4 items):
+Traduction par lot en français (4 éléments) :
 1. "Sign up" → "S'inscrire" (TM 100%)
 2. "Log in" → "Se connecter" (TM 100%)
 3. "Forgot password?" → "Mot de passe oublié ?" (TM 92%)
@@ -267,10 +269,10 @@ Batch translation to French (4 items):
 
 ## <a name="configuration"></a>Configuration
 
-| Variable d'environnement | Obligatoire | Description |
+| Variable d’environnement | Obligatoire | Description |
 |---------------------|----------|-------------|
 | `NATIV_API_KEY` | Oui | Votre clé API Nativ (`nativ_xxx...`) |
-| `NATIV_API_URL` | Non | URL de base de l'API (par défaut : `https://api.usenativ.com`) |
+| `NATIV_API_URL` | Non | URL de base de l’API (par défaut : `https://api.usenativ.com`) |
 
 ## <a name="how-it-works"></a>Fonctionnement
 
@@ -278,30 +280,30 @@ Ce serveur MCP relie votre assistant de codage à l’API Nativ :
 
 ```
 ┌─────────────────────┐     ┌──────────────┐     ┌─────────────────┐
-│  Claude / Cursor /   │────▶│  Nativ MCP   │────▶│   Nativ API     │
-│  Windsurf / etc.     │◀────│  Server      │◀────│ (Translation,   │
-│                      │     │  (stdio)     │     │  TM, Styles)    │
+│  Claude / Cursor /  │────▶│  Nativ MCP   │────▶│   API Nativ     │
+│  Windsurf / etc.    │◀────│  Serveur     │◀────│ (Traduction,    │
+│                     │     │  (stdio)     │     │  TM, Styles)    │
 └─────────────────────┘     └──────────────┘     └─────────────────┘
 ```
 
-Le serveur MCP s’exécute en local via stdio. Il s’authentifie avec votre clé API, puis appelle l’API Nativ en votre nom. Votre assistant accède aux outils, ressources et instructions de Nativ comme à des fonctions natives.
+Le serveur MCP s’exécute en local via stdio. Il s’authentifie avec votre clé API, puis appelle l’API Nativ en votre nom. Votre assistant accède aux outils, ressources et prompts de Nativ comme à des fonctions natives.
 
 ## <a name="development"></a>Développement
 
 ```bash
-# Clone the repo
+# Cloner le dépôt
 git clone https://github.com/Nativ-Technologies/nativ-mcp.git
 cd nativ-mcp
 
-# Set up environment
+# Configurer l’environnement
 uv venv
 source .venv/bin/activate
 uv pip install -e .
 
-# Run the server (for testing)
+# Lancer le serveur (pour test)
 NATIV_API_KEY=nativ_xxx nativ-mcp
 
-# Run with MCP Inspector
+# Lancer MCP Inspector
 NATIV_API_KEY=nativ_xxx npx @modelcontextprotocol/inspector uv run nativ-mcp
 ```
 

@@ -6,7 +6,7 @@ The public-directory package is in `plugin/`. Build it with:
 python scripts/package_plugin.py /absolute/path/nativ-chatgpt-plugin-1.0.0.zip
 ```
 
-The existing API-key `/mcp` endpoint retains its original 51-tool catalogue.
+The existing API-key `/mcp` endpoint retains its full 54-tool catalogue.
 The new `/chatgpt/mcp` endpoint uses a focused seven-tool catalogue and OAuth.
 It does not accept a manually supplied Nativ API key.
 

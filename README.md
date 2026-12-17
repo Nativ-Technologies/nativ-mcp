@@ -33,9 +33,11 @@ Sign up at [dashboard.usenativ.com](https://dashboard.usenativ.com), go to **Set
 
 ### 2. Install
 
-Add to your MCP configuration:
+Add to your MCP configuration. The `npx` examples below require macOS or Linux.
 
-#### Claude Code / Claude Desktop (`~/.claude/claude_desktop_config.json`)
+#### Claude Code / Claude Desktop
+
+For Claude Desktop, edit `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS or `%APPDATA%\Claude\claude_desktop_config.json` on Windows. For Claude Code, add the same `mcpServers` entry to `~/.claude.json` or a project `.mcp.json` file.
 
 ```json
 {
@@ -83,7 +85,7 @@ Add to your MCP configuration:
 }
 ```
 
-> **Note:** `npx` auto-downloads the package on first run — no manual install needed. If `uv` isn't already on your machine, it will be installed automatically on first launch.
+> **Note:** `npx` auto-downloads the package on first run — no manual install needed. On macOS and Linux, if `uv` isn't already on your machine, the wrapper installs it automatically on first launch. The wrapper calls Unix `which` and `sh`, so it does not run on native Windows. On Windows, install `uv` and use the `uvx` configuration below.
 >
 > <details><summary>Alternative: use <code>uvx</code> directly</summary>
 >
@@ -156,7 +158,7 @@ See [authentication boundaries](docs/hosting.md#authentication-boundaries).
 | `localize_image` | Replace on-image text with translations in place, keeping layout and graphics intact |
 | `check_image_cultural_fit` | Flag cultural-sensitivity issues in an image across target markets |
 | `transcribe_audio` | Speech-to-text for a local audio or video file (draft; billed on synthesize) |
-| `parse_audio_script` | Parse a script (.txt/.docx/.pdf/.srt) instead of running STT |
+| `parse_audio_script` | Parse a script (.txt/.docx/.pdf/.srt/.itt) instead of running STT |
 | `list_voices` | List TTS voices for dubbing |
 | `preview_voice` | Save a short TTS preview WAV to disk |
 | `get_voice_consent_script` | Consent copy required for voice cloning |

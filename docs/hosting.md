@@ -41,9 +41,9 @@ All tool calls, workspace resources, prompts, JSON adapters, generated output ro
 
 | Connection | Authentication | Catalogue |
 | --- | --- | --- |
-| Local stdio | `NATIV_API_KEY` in the server environment | Full 51 tools |
-| Hosted `/mcp` | `X-API-Key` or manually configured bearer credential | Full 51 tools |
-| JSON `/tools/{tool_name}` | Nativ API key | Full 51 tools; native JSON adapter bodies |
+| Local stdio | `NATIV_API_KEY` in the server environment | Full 54 tools |
+| Hosted `/mcp` | `X-API-Key` or manually configured bearer credential | Full 54 tools |
+| JSON `/tools/{tool_name}` | Nativ API key | Full 54 tools; native JSON adapter bodies |
 | `/chatgpt/mcp` | Resource-bound OAuth sign-in | Seven focused copy, image, context and memory tools |
 
 For the focused connection, the exact protected resource is
@@ -65,7 +65,7 @@ wire protocol. REST media operations use multipart uploads.
 ## JSON-only API connectors
 
 For clients that only support `application/json`, import
-`https://mcp.usenativ.com/json-openapi.json`. It describes 51 HTTP endpoints,
+`https://mcp.usenativ.com/json-openapi.json`. It describes 54 HTTP endpoints,
 one per tool, under `/tools/{tool_name}`. These use the same `X-API-Key`
 header and account permissions as hosted MCP.
 
@@ -127,9 +127,10 @@ Run instance. The stdio transport continues to read/write local files.
 
 ## Complete localization workflows
 
-Version 0.5.0 adds 30 tools to the existing 21. All 51 tools register through the
-same server for stdio, hosted MCP, and the JSON adapter. No backend or frontend
-deployment is needed. Existing tool arguments and output schemas are unchanged.
+Version 0.5.0 added 30 tools to the existing 21. Later releases added the three
+Playground video dialogue tools. All 54 tools register through the same server
+for stdio, hosted MCP, and the JSON adapter. No backend or frontend deployment
+is needed. Existing tool arguments and output schemas are unchanged.
 See [the coverage audit](capabilities.md) for workflow mappings and boundaries.
 
 `create_byo_voice` creates a saved ElevenLabs clone from original audio/video
