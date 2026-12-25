@@ -24,7 +24,8 @@ Nativ translates with a workspace's own brand voice, glossary, style guides and 
 | The user has | Do this |
 | --- | --- |
 | One text | `translate` |
-| Several strings, UI labels, an i18n file | `translate_batch` with `output_format: "json"` |
+| A JSON or ARB locale file, and you have a shell | `uvx nativ localize`, see [App strings](#app-strings-and-i18n-files) |
+| Several strings, UI labels, any other i18n file | `translate_batch` with `output_format: "json"` |
 | An image with words in it | `extract_image_text`, then `translate` for each piece, then `localize_image` |
 | Subtitles, or a video that needs them | `localize_subtitles` |
 | Subtitles that need review and edits | `upload_subtitle`, `get_subtitle_review`, `update_subtitle_review`, `export_subtitle` |
@@ -33,6 +34,16 @@ Nativ translates with a workspace's own brand voice, glossary, style guides and 
 | An image to check before a launch | `check_image_cultural_fit` |
 
 ## App strings and i18n files
+
+For JSON (nested or flat keys), Flutter ARB and Chrome extension files, one command does the whole job. It needs `NATIV_API_KEY`:
+
+```bash
+uvx nativ localize locales/en.json --to fr,de,ja --context "Checkout of an online shop" --json
+```
+
+It translates only the strings missing from each target file, keeps keys and order, and leaves out any translation that lost a placeholder. Add `--dry-run` to see the size of the job first, without a key or any cost. Tell the user about any strings it left out, and run it again to retry them.
+
+For other formats, or without a shell:
 
 1. Read the file with code. Do not send the raw file as one text.
 2. Collect the string values in order and keep each key path. Skip values that are only a URL, a number or a placeholder.
@@ -90,8 +101,9 @@ For any other client, call the `nativ_setup_guide` tool, which needs no key, or 
 With `NATIV_API_KEY` set, the same work runs from a shell:
 
 ```bash
+uvx nativ localize locales/en.json --to fr,de
 uvx nativ translate "Your next chapter starts here" --to French
-uvx nativ batch "Sign up" "Log in" --to German --context "Buttons in a web app" --json
+uvx nativ batch "Sign up" "Log in" --to German --context "Buttons in a web app" --shared-context --json
 
 curl -s https://mcp.usenativ.com/tools/translate_batch \
   -H "X-API-Key: $NATIV_API_KEY" -H "Content-Type: application/json" \

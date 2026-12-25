@@ -96,6 +96,7 @@ Add `?toolsets=text,images` to the endpoint to load only what you need.
 
 - JSON tools API: `POST {origin}/tools/<tool name>` with the same key. Schema: {origin}/json-openapi.json
 - REST API: https://api.usenativ.com. Schema: {origin}/openapi.json
+- App strings from a shell: `uvx nativ localize locales/en.json --to fr,de` translates a JSON or ARB locale file and checks every placeholder
 
 ## More
 

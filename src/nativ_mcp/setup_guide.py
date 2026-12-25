@@ -193,7 +193,15 @@ result = client.translate("Your next chapter starts here", target_language="Fren
 print(result.translated_text)
 ```
 
-The same package adds a `nativ` command, for example `nativ translate "Hello" --to French`. For agent frameworks there are `langchain-nativ` and `llamaindex-nativ`.""",
+For related strings, use `client.translate_batch([...], "French", shared_context=True)`. It sends up to 32 in one paid request and keeps terms consistent.
+
+The same package adds a `nativ` command. This translates a whole JSON or ARB locale file, pays only for missing strings and checks every placeholder:
+
+```bash
+uvx nativ localize locales/en.json --to fr,de,ja
+```
+
+For agent frameworks there are `langchain-nativ` and `llamaindex-nativ`.""",
     "node": """\
 ## Node.js and TypeScript
 
@@ -208,6 +216,8 @@ const nativ = new Nativ(); // reads NATIV_API_KEY
 const result = await nativ.translate("Your next chapter starts here", "French");
 console.log(result.translatedText);
 ```
+
+For related strings, use `nativ.translateBatch([...], "French", { sharedContext: true })`. It sends up to 32 in one paid request and keeps terms consistent.
 
 For the Vercel AI SDK, use `nativ-vercel-ai`.""",
     "other": f"""\
