@@ -1,41 +1,50 @@
-# Nativ MCP Server
+# Nativ MCP server
 
 mcp-name: io.github.Nativ-Technologies/nativ
 
-AI-powered localization for any MCP-compatible tool — [Claude Code](https://docs.anthropic.com/en/docs/claude-code), [Cursor](https://cursor.sh), [Windsurf](https://codeium.com/windsurf), and more.
+**AI localization and translation for Claude, ChatGPT, Cursor, VS Code, Codex and any other MCP client.**
 
-[Nativ](https://usenativ.com) is a localization platform that uses AI to translate content while respecting your brand voice, translation memory, glossaries, and style guides. This MCP server brings Nativ's full localization engine into your AI coding workflow.
+Nativ translates and localizes in your team's own brand voice. It uses your glossary, style guides and translation memory, so results stay consistent from one job to the next. This server gives AI assistants the whole of Nativ:
 
-<a href="https://smithery.ai/server/@nativ-ai/nativ-mcp"><img alt="Smithery" src="https://smithery.ai/badge/@nativ-ai/nativ-mcp"></a>
-[![MCP Badge](https://lobehub.com/badge/mcp/nativ-ai-nativ-mcp)](https://lobehub.com/mcp/nativ-ai-nativ-mcp)
+- **Text:** marketing copy, product text, UI strings and i18n files
+- **Images:** read the words in an image, translate them and put them back in place
+- **Video and audio:** transcribe, translate, clone voices and dub, with one speaker or several
+- **Subtitles:** translate, review and export SRT and ITT files
+- **Cultural checks:** find out whether an image could cause problems in a country before you launch there
 
----
+[Website](https://www.usenativ.com) · [Setup guide](https://www.usenativ.com/integrations/mcp/) · [Get an API key](https://dashboard.usenativ.com/settings?tab=api-keys)
 
-## Why use Nativ via MCP?
+## Install
 
-- **Translate in-context** — localize strings, copy, and content directly from your editor without switching to a browser
-- **Translation Memory aware** — every translation checks your TM first, ensuring consistency across your project
-- **Brand voice built-in** — your team's tone, formality, and style guides are applied automatically
-- **Review and approve** — add approved translations to TM from your editor, building quality over time
-- **Multi-format** — JSON, CSV, Markdown, or freeform text — Nativ handles it all
+You need a Nativ API key. Create one in the [dashboard](https://dashboard.usenativ.com/settings?tab=api-keys), under Settings, API Keys. It starts with `nativ_`.
 
-## Quick Start
+[![Install in Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=nativ&config=eyJ1cmwiOiJodHRwczovL21jcC51c2VuYXRpdi5jb20vbWNwIiwiaGVhZGVycyI6eyJYLUFQSS1LZXkiOiIke2VudjpOQVRJVl9BUElfS0VZfSJ9fQ%3D%3D)
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_server-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=nativ&inputs=%5B%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22nativ-api-key%22%2C%22description%22%3A%22Nativ%20API%20key%22%2C%22password%22%3Atrue%7D%5D&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A//mcp.usenativ.com/mcp%22%2C%22headers%22%3A%7B%22X-API-Key%22%3A%22%24%7Binput%3Anativ-api-key%7D%22%7D%7D)
 
-For a remote Streamable HTTP connection, see [Hosted MCP](docs/hosting.md).
-Hosted calls use your API key in `X-API-Key`; the stdio setup below uses
-`NATIV_API_KEY` in the environment.
-JSON-only API clients can import [the tools schema](https://mcp.usenativ.com/json-openapi.json)
-and call `/tools/{tool_name}` with HTTPS media URLs.
+There are two ways to run it:
 
-### 1. Get a Nativ API Key
+| | Hosted server | Local server |
+| --- | --- | --- |
+| Address | `https://mcp.usenativ.com/mcp` | `npx -y nativ-mcp` |
+| Key | `X-API-Key` header | `NATIV_API_KEY` in the environment |
+| Files | Public HTTPS links in, download links out (they last one hour) | Files on your computer |
 
-Sign up at [dashboard.usenativ.com](https://dashboard.usenativ.com), go to **Settings → API Keys**, and create a key. It looks like `nativ_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`.
+### Claude Code
 
-### 2. Install
+```bash
+claude mcp add --transport http nativ https://mcp.usenativ.com/mcp --header "X-API-Key: $NATIV_API_KEY"
+```
 
-Add to your MCP configuration:
+Or install the plugin, which adds a localization skill and stores your key for you:
 
-#### Claude Code / Claude Desktop (`~/.claude/claude_desktop_config.json`)
+```bash
+claude plugin marketplace add Nativ-Technologies/nativ-mcp
+claude plugin install nativ@nativ
+```
+
+### Claude Desktop
+
+Open Settings, Developer, Edit Config, and add:
 
 ```json
 {
@@ -43,256 +52,245 @@ Add to your MCP configuration:
     "nativ": {
       "command": "npx",
       "args": ["-y", "nativ-mcp"],
-      "env": {
-        "NATIV_API_KEY": "nativ_your_api_key_here"
-      }
+      "env": { "NATIV_API_KEY": "nativ_your_key" }
     }
   }
 }
 ```
 
-#### Cursor (`.cursor/mcp.json` in your project or `~/.cursor/mcp.json` globally)
+The file is `~/Library/Application Support/Claude/claude_desktop_config.json` on a Mac and `%APPDATA%\Claude\claude_desktop_config.json` on Windows. Restart Claude afterwards.
+
+### ChatGPT
+
+Install the [Nativ plugin](https://chatgpt.com/plugins/plugin_asdk_app_6adff967a998819186903fa2d1984535) and sign in. No API key is needed. It has its own smaller set of tools for campaign copy, images and approved translation memory.
+
+### Codex
+
+```bash
+codex mcp add nativ --url https://mcp.usenativ.com/mcp --bearer-token-env-var NATIV_API_KEY
+```
+
+### Cursor
+
+Use the button above, or add this to `~/.cursor/mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "nativ": {
-      "command": "npx",
-      "args": ["-y", "nativ-mcp"],
-      "env": {
-        "NATIV_API_KEY": "nativ_your_api_key_here"
-      }
+      "url": "https://mcp.usenativ.com/mcp",
+      "headers": { "X-API-Key": "${env:NATIV_API_KEY}" }
     }
   }
 }
 ```
 
-#### Windsurf
+### VS Code
+
+Use the button above, or add this to `.vscode/mcp.json`. VS Code asks for the key once and stores it:
+
+```json
+{
+  "inputs": [
+    { "type": "promptString", "id": "nativ-api-key", "description": "Nativ API key", "password": true }
+  ],
+  "servers": {
+    "nativ": {
+      "type": "http",
+      "url": "https://mcp.usenativ.com/mcp",
+      "headers": { "X-API-Key": "${input:nativ-api-key}" }
+    }
+  }
+}
+```
+
+<details>
+<summary>Gemini CLI, Windsurf and other clients</summary>
+
+**Gemini CLI**
+
+```bash
+gemini extensions install https://github.com/Nativ-Technologies/nativ-mcp
+```
+
+**Windsurf** (`~/.codeium/windsurf/mcp_config.json`)
 
 ```json
 {
   "mcpServers": {
     "nativ": {
-      "command": "npx",
-      "args": ["-y", "nativ-mcp"],
-      "env": {
-        "NATIV_API_KEY": "nativ_your_api_key_here"
-      }
+      "serverUrl": "https://mcp.usenativ.com/mcp",
+      "headers": { "X-API-Key": "${env:NATIV_API_KEY}" }
     }
   }
 }
 ```
 
-> **Note:** `npx` auto-downloads the package on first run — no manual install needed. If `uv` isn't already on your machine, it will be installed automatically on first launch.
->
-> <details><summary>Alternative: use <code>uvx</code> directly</summary>
->
-> If you already have `uv` installed and prefer to skip the npm wrapper:
->
-> ```json
-> {
->   "mcpServers": {
->     "nativ": {
->       "command": "uvx",
->       "args": ["nativ-mcp"],
->       "env": {
->         "NATIV_API_KEY": "nativ_your_api_key_here"
->       }
->     }
->   }
-> }
-> ```
->
-> **macOS tip:** If you get `spawn uvx ENOENT` in Cursor or Claude Desktop, GUI apps don't inherit your shell PATH. Use the full path (e.g. `"command": "/Users/you/.local/bin/uvx"`) or wrap in a login shell: `"command": "/bin/sh", "args": ["-lc", "uvx nativ-mcp"]`.
->
-> </details>
+**Any other client:** transport Streamable HTTP, URL `https://mcp.usenativ.com/mcp`, and your key in `X-API-Key` or `Authorization: Bearer`. For a local server, the command is `npx` with the arguments `-y nativ-mcp`, or `uvx` with `nativ-mcp`.
 
-### 3. Use it
+**`spawn npx ENOENT` or `spawn uvx ENOENT`:** desktop apps do not always see your shell's PATH. Use the full path to the command, which `which npx` prints.
 
-Ask your AI assistant things like:
+</details>
 
-- *"Translate 'Welcome back!' to French and German"*
-- *"Check our translation memory for existing translations of 'Sign up'"*
-- *"What are our style guides for localization?"*
-- *"Localize these i18n strings to all configured languages"*
-- *"Review this German translation against our TM and brand voice"*
+### Only the skill
+
+The skill teaches any coding agent how to localize with Nativ, including how to keep placeholders safe in i18n files:
+
+```bash
+npx skills add Nativ-Technologies/nativ-mcp
+```
+
+## Try it
+
+- "Localize `locales/en.json` into French and German. Keep the placeholders."
+- "Translate this headline into Japanese in our brand voice, under 30 characters."
+- "Translate the text in this banner into Arabic. Show me the wording before you make the image."
+- "Dub this video into Hindi and keep the background music."
+- "Translate these subtitles into Spanish and keep the timings."
+- "Would this image cause problems in Saudi Arabia or Japan?"
 
 ## Tools
 
-| Tool | Description |
-|------|-------------|
-| `translate` | Translate text using the full localization engine (TM, style guides, brand voice, glossary) |
-| `translate_batch` | Translate multiple texts to a target language in one call |
-| `search_translation_memory` | Fuzzy-search the translation memory for existing translations |
-| `add_translation_memory_entry` | Add an approved translation to TM for future reuse |
-| `get_languages` | List all configured languages with formality and style settings |
-| `get_translation_memory_stats` | Get TM statistics — total entries, sources, and breakdown |
-| `get_style_guides` | List all style guides with their content and status |
-| `get_brand_voice` | Get the brand voice prompt that shapes all translations |
-| `extract_image_text` | Extract on-image text segments (OCR) in reading order |
-| `localize_image` | Replace on-image text with translations in place, keeping layout and graphics intact |
-| `check_image_cultural_fit` | Flag cultural-sensitivity issues in an image across target markets |
-| `transcribe_audio` | Speech-to-text for a local audio or video file (draft; billed on synthesize) |
-| `parse_audio_script` | Parse a script (.txt/.docx/.pdf/.srt) instead of running STT |
-| `list_voices` | List TTS voices for dubbing |
-| `preview_voice` | Save a short TTS preview WAV to disk |
-| `get_voice_consent_script` | Consent copy required for voice cloning |
-| `synthesize_audio` | Generate billed localized TTS (and optional dubbed MP4) and save to disk |
-| `register_video` | Store a source video for later remux |
-| `remux_video` | Mux a WAV onto a registered video |
-| `parse_subtitle` | Parse a local SRT/ITT into timed cues |
-| `localize_subtitles` | Localize subtitles in-memory from SRT/ITT and/or video STT |
+<!-- tools:start -->
+**Text.** Translate and localize text, search translation memory, read brand voice and languages.
 
-| `clone_voice` | Create a Google voice clone from reference speech and spoken consent |
-| `create_byo_voice` | Create and save an original-speaker clone from audio/video, or a Google clone with consent |
-| `delete_saved_voice` | Delete a saved cloned voice when requested |
-| `get_audio_capabilities` | Read account media duration limits and long-form eligibility |
-| `transcribe_audio_detailed` | Return complete transcript segments, speaker IDs, timings and media IDs |
-| `translate_dialogue` | Translate related speaker turns together, with timing and review details |
-| `synthesize_audio_advanced` | Dub with speaker-specific voices, music, timing and complete review data |
-| `upload_subtitle` | Save an SRT/ITT source, with optional auto-localization |
-| `list_subtitles` | List saved subtitle sources and localized files |
-| `localize_subtitle_file` | Localize an already saved ITT source |
-| `get_subtitle_download_url` | Get an expiring download URL for a saved subtitle |
-| `delete_subtitle` | Delete a saved subtitle when requested |
-| `get_subtitle_review` | Read subtitle QC rows and approval status |
-| `update_subtitle_review` | Save reviewed subtitle translations and approvals |
-| `export_subtitle` | Export subtitles with review edits, or a QC workbook |
-| `list_translation_memory_entries` | List and paginate TM entries with IDs |
-| `update_translation_memory_entry` | Edit or enable/disable an existing TM entry |
-| `delete_translation_memory_entry` | Delete a TM entry when requested |
-| `list_language_settings` | Get complete language settings with IDs for updates |
-| `get_language_formality_options` | List supported formality settings |
-| `update_language_formality` | Save a workspace language's formality |
-| `update_language_custom_style` | Save or clear per-language style instructions |
-| `list_style_guides` | Get complete style-guide content and IDs for editing |
-| `get_combined_prompt` | Read the combined brand prompt and enabled style guides |
-| `create_style_guide` | Create a workspace style guide |
-| `update_style_guide` | Edit or enable/disable an existing style guide |
-| `delete_style_guide` | Delete a style guide when requested |
-| `upload_style_guide` | Import a style guide from .txt or .docx |
-| `reorder_style_guides` | Save the order of style guides |
-| `submit_translation_feedback` | Save feedback or an approval rating |
+| Tool | What it does | Workspace data |
+| --- | --- | --- |
+| `translate` | Translate text |  |
+| `translate_batch` | Translate several texts together |  |
+| `search_translation_memory` | Search translation memory |  |
+| `add_translation_memory_entry` | Save an approved translation | Saves |
+| `get_languages` | List workspace languages |  |
+| `get_brand_voice` | Read the brand voice |  |
+| `get_style_guides` | Read style guides |  |
+| `submit_translation_feedback` | Send translation feedback | Saves |
 
-All 51 tools are shared by local and hosted MCP. Existing tools retain their
-arguments and results. Voice cloning uses the existing API and requires the
-user’s ownership/permission confirmation. See the
-[workflow coverage audit](https://github.com/Nativ-Technologies/nativ-mcp/blob/main/docs/capabilities.md)
-for original-voice dubbing and saved-subtitle examples.
+**Images.** Read and replace the words inside images, and check images for cultural problems.
 
-## Resources
+| Tool | What it does | Workspace data |
+| --- | --- | --- |
+| `extract_image_text` | Read text in an image |  |
+| `localize_image` | Translate the text in an image |  |
+| `check_image_cultural_fit` | Check an image for cultural issues |  |
 
-| URI | Description |
-|-----|-------------|
-| `nativ://languages` | Configured languages (JSON) |
-| `nativ://style-guides` | All style guides (JSON) |
-| `nativ://brand-prompt` | Brand voice prompt (JSON) |
-| `nativ://tm/stats` | Translation memory statistics (JSON) |
+**Dubbing.** Transcribe, translate, voice and dub audio and video, including cloned voices.
 
-## Prompts
+| Tool | What it does | Workspace data |
+| --- | --- | --- |
+| `get_audio_capabilities` | Check audio and video limits |  |
+| `transcribe_audio` | Transcribe audio or video |  |
+| `transcribe_audio_detailed` | Transcribe with speakers and timings |  |
+| `parse_audio_script` | Read a voice-over script |  |
+| `translate_dialogue` | Translate dialogue for dubbing |  |
+| `list_voices` | List available voices |  |
+| `preview_voice` | Preview a voice |  |
+| `get_voice_consent_script` | Get the voice consent wording |  |
+| `clone_voice` | Clone a voice with recorded consent | Saves |
+| `create_byo_voice` | Save a cloned voice | Saves |
+| `delete_saved_voice` | Delete a saved voice | Deletes |
+| `synthesize_audio` | Create a voice-over |  |
+| `synthesize_audio_advanced` | Dub with several voices |  |
+| `register_video` | Upload a video for dubbing | Saves |
+| `remux_video` | Put new audio on a video |  |
+| `localize_video_dialogue` | Dub a video with several speakers |  |
+| `review_video_dialogue` | Quality-check a dubbed video |  |
+| `rerun_video_dialogue` | Redo lines in a dubbed video |  |
 
-| Prompt | Description |
-|--------|-------------|
-| `localize-content` | Guided workflow to localize content into target languages |
-| `review-translation` | Review a translation against TM, style guides, and brand voice |
-| `batch-localize-strings` | Batch-localize i18n strings with structured output |
+**Subtitles.** Parse, translate, review and export subtitles and captions (SRT, ITT).
 
-## Examples
+| Tool | What it does | Workspace data |
+| --- | --- | --- |
+| `localize_subtitles` | Translate subtitles |  |
+| `parse_subtitle` | Read a subtitle file |  |
+| `upload_subtitle` | Save a subtitle file | Saves |
+| `list_subtitles` | List saved subtitles |  |
+| `localize_subtitle_file` | Translate a saved subtitle file | Saves |
+| `get_subtitle_download_url` | Get a subtitle download link |  |
+| `get_subtitle_review` | Read subtitle review rows |  |
+| `update_subtitle_review` | Save subtitle edits | Changes |
+| `export_subtitle` | Export subtitles |  |
+| `delete_subtitle` | Delete a saved subtitle file | Deletes |
 
-### Translate a marketing headline
+**Workspace.** Manage translation memory entries, style guides and per-language settings.
 
-```
-You: Translate "The future of luxury, delivered" to French and Japanese
+| Tool | What it does | Workspace data |
+| --- | --- | --- |
+| `get_translation_memory_stats` | Count translation memory entries |  |
+| `list_translation_memory_entries` | Browse translation memory |  |
+| `update_translation_memory_entry` | Edit a translation memory entry | Changes |
+| `delete_translation_memory_entry` | Delete a translation memory entry | Deletes |
+| `list_language_settings` | Read full language settings |  |
+| `get_language_formality_options` | List formality levels |  |
+| `update_language_formality` | Change a language's formality | Changes |
+| `update_language_custom_style` | Change a language's style notes | Changes |
+| `list_style_guides` | Read full style guides |  |
+| `get_combined_prompt` | Read all active brand guidance |  |
+| `create_style_guide` | Create a style guide | Saves |
+| `update_style_guide` | Edit a style guide | Changes |
+| `delete_style_guide` | Delete a style guide | Deletes |
+| `upload_style_guide` | Import a style guide | Saves |
+| `reorder_style_guides` | Reorder style guides | Changes |
 
-AI: [calls translate tool for each language]
+`nativ_setup_guide` explains how to connect each AI client. It works without an API key.
+<!-- tools:end -->
 
-Translation (French): "L'avenir du luxe, livré chez vous"
-  TM Match: 0% — new translation, no prior TM entries
-  Rationale: "Livré chez vous" adds a personal touch absent from the literal
-  "livré", aligning with the brand's premium yet approachable voice.
+### Load only what you need
 
-Translation (Japanese): "ラグジュアリーの未来を、あなたの元へ"
-  TM Match: 45% partial — similar pattern found in TM from brand_voice source
+Add toolsets to the hosted URL, or set `NATIV_TOOLSETS` for the local server:
+
+```text
+https://mcp.usenativ.com/mcp?toolsets=text,images
 ```
 
-### Check existing translations
+## What it can change
 
-```
-You: Do we have translations for "Add to cart" in our TM?
+Every tool says whether it reads, creates, changes or deletes, so your assistant can ask you first.
 
-AI: [calls search_translation_memory]
+- **Translating** creates drafts and uses credits. Nothing is saved to translation memory until you approve it.
+- **Saving, editing and deleting** affect the whole workspace: translation memory, style guides, language settings, saved voices and saved subtitles.
+- **Cloning a voice** needs your confirmation that you own the voice or have the speaker's permission.
 
-TM Search Results for "Add to cart" (3 matches):
-- 95% [strong] "Add to cart" → "Ajouter au panier" (source: approved)
-- 95% [strong] "Add to cart" → "In den Warenkorb" (source: brand_voice)
-- 72% [partial] "Add items to cart" → "Ajouter des articles" (source: phrase_tm)
-```
+When something fails, the message says what went wrong and what to do next. For example, whether to update the key, top up credits or send a smaller file.
 
-### Batch localize i18n strings
+## Questions
 
-```
-You: Localize these to French:
-  - "Sign up"
-  - "Log in"
-  - "Forgot password?"
-  - "Continue with Google"
+**Is this localization or translation?** Both. Translation changes the language. Localization (also spelled localisation) adapts tone, formality, terms and cultural references so the result reads as if it was written there. Nativ applies your brand voice and style guides to every request.
 
-AI: [calls translate_batch]
+**Which languages?** More than 100 for text. Voices for dubbing cover fewer languages. Ask your assistant to run `get_languages` and `list_voices`.
 
-Batch translation to French (4 items):
-1. "Sign up" → "S'inscrire" (TM 100%)
-2. "Log in" → "Se connecter" (TM 100%)
-3. "Forgot password?" → "Mot de passe oublié ?" (TM 92%)
-4. "Continue with Google" → "Continuer avec Google" (TM 85%)
-```
+**Can I use it without MCP?** Yes. Every tool is also a JSON endpoint: `POST https://mcp.usenativ.com/tools/translate`. Here is the [schema](https://mcp.usenativ.com/json-openapi.json). There are SDKs for [Python](https://github.com/Nativ-Technologies/nativ-python) (`pip install nativ`) and [Node.js](https://github.com/Nativ-Technologies/nativ-node) (`npm install nativ-sdk`), tools for [LangChain](https://github.com/Nativ-Technologies/langchain-nativ), [LlamaIndex](https://github.com/Nativ-Technologies/llamaindex-nativ) and the [Vercel AI SDK](https://github.com/Nativ-Technologies/nativ-vercel-ai), and a [GitHub Action](https://github.com/Nativ-Technologies/nativ-github-action) for i18n files.
 
-## Configuration
+**Where does my content go?** To Nativ, using your key. See the [privacy policy](https://www.usenativ.com/legal/privacy-policy/) and [security policy](https://www.usenativ.com/legal/security-policy/).
 
-| Environment Variable | Required | Description |
-|---------------------|----------|-------------|
-| `NATIV_API_KEY` | Yes | Your Nativ API key (`nativ_xxx...`) |
-| `NATIV_API_URL` | No | API base URL (defaults to `https://api.usenativ.com`) |
+## Settings
 
-## How It Works
+| Variable | Needed | What it does |
+| --- | --- | --- |
+| `NATIV_API_KEY` | Yes | Your Nativ API key |
+| `NATIV_TOOLSETS` | No | Tools to load: `text`, `images`, `dubbing`, `subtitles`, `workspace`. The default is all of them |
+| `NATIV_API_URL` | No | A different API address. The default is `https://api.usenativ.com` |
 
-This MCP server acts as a bridge between your AI coding assistant and the Nativ API:
+The server also offers three prompts (`localize_content`, `review_translation`, `batch_localize_strings`) and four resources (`nativ://languages`, `nativ://style-guides`, `nativ://brand-prompt`, `nativ://tm/stats`).
 
-```
-┌─────────────────────┐     ┌──────────────┐     ┌─────────────────┐
-│  Claude / Cursor /   │────▶│  Nativ MCP   │────▶│   Nativ API     │
-│  Windsurf / etc.     │◀────│  Server      │◀────│ (Translation,   │
-│                      │     │  (stdio)     │     │  TM, Styles)    │
-└─────────────────────┘     └──────────────┘     └─────────────────┘
-```
+## More
 
-The MCP server runs locally via stdio. It authenticates with your API key and calls the Nativ REST API on your behalf. Your AI assistant sees Nativ's tools, resources, and prompts as native capabilities.
+- [Which tools to combine, and what each result contains](https://github.com/Nativ-Technologies/nativ-mcp/blob/main/docs/using-nativ.md)
+- [Every workflow and its tools](https://github.com/Nativ-Technologies/nativ-mcp/blob/main/docs/capabilities.md)
+- [The hosted server: sign-in, limits and the JSON API](https://github.com/Nativ-Technologies/nativ-mcp/blob/main/docs/hosting.md)
+- [Lire en français](https://github.com/Nativ-Technologies/nativ-mcp/blob/main/README.fr.md)
 
 ## Development
 
 ```bash
-# Clone the repo
-git clone https://github.com/nativ-ai/nativ-mcp.git
+git clone https://github.com/Nativ-Technologies/nativ-mcp.git
 cd nativ-mcp
-
-# Set up environment
-uv venv
-source .venv/bin/activate
-uv pip install -e .
-
-# Run the server (for testing)
-NATIV_API_KEY=nativ_xxx nativ-mcp
-
-# Run with MCP Inspector
-NATIV_API_KEY=nativ_xxx npx @modelcontextprotocol/inspector uv run nativ-mcp
+uv sync --extra hosted
+uv run python -m unittest discover -s tests
+NATIV_API_KEY=nativ_your_key npx @modelcontextprotocol/inspector uv run nativ-mcp
 ```
+
+Tool titles, descriptions and safety hints live in `src/nativ_mcp/catalog.py`. After changing them, run `uv run python scripts/update_docs.py`.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
-
-## Links
-
-- [Nativ Platform](https://usenativ.com)
-- [Nativ Dashboard](https://dashboard.usenativ.com)
-- [MCP Protocol](https://modelcontextprotocol.io)
-- [Report Issues](https://github.com/nativ-ai/nativ-mcp/issues)
+MIT. See [LICENSE](https://github.com/Nativ-Technologies/nativ-mcp/blob/main/LICENSE). Questions and problems: [open an issue](https://github.com/Nativ-Technologies/nativ-mcp/issues) or write to founders@usenativ.com.

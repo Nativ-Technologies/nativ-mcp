@@ -149,13 +149,18 @@ Add this to `~/.codeium/windsurf/mcp_config.json`:
     "gemini-cli": f"""\
 ## Gemini CLI
 
-Add this to `~/.gemini/settings.json`:
+```bash
+gemini extensions install https://github.com/Nativ-Technologies/nativ-mcp
+```
+
+It asks for the key. Or add this to `~/.gemini/settings.json`:
 
 ```json
 {{
   "mcpServers": {{
     "nativ": {{
-      "httpUrl": "{HOSTED_URL}",
+      "type": "http",
+      "url": "{HOSTED_URL}",
       "headers": {{ "X-API-Key": "$NATIV_API_KEY" }}
     }}
   }}

@@ -1,24 +1,25 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Nativ-Technologies/nativ",
-  "description": "Localize text, images, audio and subtitles with brand voice, memory and style guides.",
+  "description": "AI localization and translation for text, images, video dubbing and subtitles, in your brand voice.",
   "repository": {
     "url": "https://github.com/Nativ-Technologies/nativ-mcp",
     "source": "github"
   },
-  "version": "0.5.2",
+  "version": "0.5.3",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "nativ-mcp",
       "version": "0.5.2",
+      "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "NATIV_API_KEY",
-          "description": "Your Nativ API key (create at https://dashboard.usenativ.com \u2192 Settings \u2192 API Keys)",
+          "description": "Your Nativ API key. Create one at https://dashboard.usenativ.com/settings?tab=api-keys",
           "isRequired": true,
           "format": "string",
           "isSecret": true
@@ -40,14 +41,15 @@
       "headers": [
         {
           "name": "X-API-Key",
-          "description": "Your Nativ API key from dashboard.usenativ.com \u2192 Settings \u2192 API Keys",
+          "description": "Your Nativ API key. Create one at https://dashboard.usenativ.com/settings?tab=api-keys",
           "isRequired": true,
-          "isSecret": true
+          "isSecret": true,
+          "placeholder": "nativ_..."
         }
       ]
     }
   ],
-  "title": "Nativ",
+  "title": "Nativ: AI localization, translation and dubbing",
   "websiteUrl": "https://www.usenativ.com/integrations/mcp/",
   "icons": [
     {

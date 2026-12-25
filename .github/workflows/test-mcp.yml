@@ -10,6 +10,15 @@ on:
       - pyproject.toml
       - uv.lock
       - requirements-hosted.txt
+      - README*.md
+      - server.json
+      - gemini-extension.json
+      - npm/**
+      - plugins/**
+      - skills/**
+      - scripts/**
+      - .claude-plugin/**
+      - .cursor-plugin/**
       - .github/workflows/test-mcp.yml
   workflow_dispatch:
 
