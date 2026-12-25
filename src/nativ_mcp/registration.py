@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import os
 from contextvars import ContextVar
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
+from mcp.server.mcpserver.tools import Tool
 from pydantic import ValidationError
 
 from nativ_mcp.catalog import TOOLS, parse_toolsets, tool_enabled, tool_metadata
@@ -54,6 +55,14 @@ class NativServer(MCPServer):
             raise
 
 
+# Every registered tool by name, so a smaller connection can offer some of them.
+functions: dict[str, Callable] = {}
+
+
+def build_tools(names: Iterable[str]) -> list[Tool]:
+    return [Tool.from_function(clear_errors(functions[name]), name=name, **tool_metadata(name)) for name in names]
+
+
 def tool_registrar(server: MCPServer) -> Callable[[Callable], Callable]:
     """Return a decorator that registers a function as the tool of the same name.
 
@@ -63,6 +72,7 @@ def tool_registrar(server: MCPServer) -> Callable[[Callable], Callable]:
 
     def register(function: Callable) -> Callable:
         server.tool(**tool_metadata(function.__name__))(clear_errors(function))
+        functions[function.__name__] = function
         return function
 
     return register

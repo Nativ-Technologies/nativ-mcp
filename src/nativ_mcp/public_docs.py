@@ -31,7 +31,7 @@ PATHS = frozenset({
 })
 
 
-def server_card(public_url: str) -> dict[str, Any]:
+def server_card(public_url: str, sign_in: bool = False) -> dict[str, Any]:
     """How to connect, in the format of the MCP server card specification."""
     return {
         "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
@@ -47,7 +47,7 @@ def server_card(public_url: str) -> dict[str, Any]:
             "url": public_url,
             "headers": [{
                 "name": "X-API-Key", "description": f"Nativ API key. Create one at {API_KEYS_URL}",
-                "isRequired": True, "isSecret": True, "placeholder": "nativ_...",
+                "isRequired": not sign_in, "isSecret": True, "placeholder": "nativ_...",
             }],
             "supportedProtocolVersions": list(KNOWN_PROTOCOL_VERSIONS),
         }],
@@ -60,9 +60,14 @@ def ai_catalog(public_url: str) -> dict[str, Any]:
     ]}
 
 
-def about(public_url: str) -> str:
+def about(public_url: str, sign_in: bool = False) -> str:
     """The page an agent or a person sees when they open the server's address."""
     origin = public_url.removesuffix("/mcp").rstrip("/")
+    signing_in = (
+        "- Sign in from your AI app when it asks. Or send a Nativ API key as `X-API-Key: <key>` or "
+        "`Authorization: Bearer <key>`." if sign_in else
+        "- Sign in with a Nativ API key, sent as `X-API-Key: <key>` or `Authorization: Bearer <key>`."
+    )
     names = {key: [name for name, info in TOOLS.items() if info.toolset == key] for key in TOOLSETS}
     toolsets = "\n".join(f"- **{key}**: {text} Tools: {', '.join(names[key])}." for key, text in TOOLSETS.items())
     return f"""# Nativ MCP server
@@ -74,7 +79,7 @@ This is an API for AI assistants and software. Use it to translate or localize (
 ## Connect
 
 - MCP endpoint: {public_url} (Streamable HTTP)
-- Sign in with a Nativ API key, sent as `X-API-Key: <key>` or `Authorization: Bearer <key>`. Create one at {API_KEYS_URL}
+{signing_in} Create a key at {API_KEYS_URL}
 - Local server for files on your own computer: `npx -y nativ-mcp` with `NATIV_API_KEY` set
 - ChatGPT: install the Nativ plugin and sign in, no key needed: {CHATGPT_PLUGIN_URL}
 - Setup steps for each AI app: {SERVER_WEBSITE}
@@ -101,7 +106,7 @@ Add `?toolsets=text,images` to the endpoint to load only what you need.
 """
 
 
-def routes(public_url: str) -> list[Route]:
+def routes(public_url: str, sign_in: bool = False) -> list[Route]:
     def static(body: str | dict[str, Any], media_type: str) -> Any:
         data = (body if isinstance(body, str) else json.dumps(body, ensure_ascii=False, indent=2) + "\n").encode()
         headers = {
@@ -126,7 +131,7 @@ def routes(public_url: str) -> list[Route]:
     async def favicon(request: Request) -> Response:
         return RedirectResponse("https://www.usenativ.com/favicon.ico", status_code=302)
 
-    card, text = server_card(public_url), about(public_url)
+    card, text = server_card(public_url, sign_in), about(public_url, sign_in)
     methods = ["GET", "OPTIONS"]
     host = urlsplit(public_url).netloc
     return [

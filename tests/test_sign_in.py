@@ -1,0 +1,163 @@
+"""Signing in from Claude and other AI apps. Off by default, and separate from ChatGPT."""
+import asyncio
+import json
+import os
+import unittest
+from unittest.mock import AsyncMock, patch
+
+import httpx
+
+from nativ_mcp import sign_in
+from nativ_mcp.catalog import TOOLS
+from nativ_mcp.hosted import create_app
+from nativ_mcp.runtime import hosted_request
+from nativ_mcp.server import _get_client
+
+FULL = "https://mcp.usenativ.com/mcp"
+CLAUDE = "https://mcp.usenativ.com/claude/mcp"
+PLUGIN = "https://mcp.usenativ.com/chatgpt/mcp"
+
+
+class Hosted:
+    """A running hosted app with a stand-in for the Nativ API's token check."""
+
+    def __init__(self, **environment):
+        self.environment = {"NATIV_MCP_PUBLIC_URL": FULL, **environment}
+        self.tokens = {"nat_full": FULL, "nat_claude": CLAUDE, "nat_plugin": PLUGIN}
+        self.calls = []
+
+    async def api(self, request):
+        self.calls.append((request.url.path, dict(request.headers)))
+        if request.url.path == "/oauth/mcp-token":
+            token = request.headers["Authorization"].removeprefix("Bearer ")
+            if token == "nat_outage":
+                return httpx.Response(500)
+            resource = request.url.params["resource"]
+            if self.tokens.get(token) == resource:
+                return httpx.Response(200, json={"active": True, "resource": resource, "scope": "nativ:localize", "user_id": "42"})
+            return httpx.Response(401, json={"active": False})
+        return httpx.Response(200 if request.headers.get("X-API-Key") == "nativ_alice" else 401, json={})
+
+    async def __aenter__(self):
+        with patch.dict(os.environ, self.environment):
+            self.app = create_app(artifact_store=None, api_transport=httpx.MockTransport(self.api))
+        ready, self.stop = asyncio.Event(), asyncio.Event()
+
+        async def lifespan():
+            async with self.app.router.lifespan_context(self.app):
+                ready.set()
+                await self.stop.wait()
+
+        self.task = asyncio.create_task(lifespan())
+        await ready.wait()
+        self.http = httpx.AsyncClient(transport=httpx.ASGITransport(app=self.app), base_url="https://mcp.usenativ.com")
+        return self
+
+    async def __aexit__(self, *error):
+        await self.http.aclose()
+        self.stop.set()
+        await self.task
+
+    async def rpc(self, path, method, params=None, **headers):
+        response = await self.http.post(path, headers={"Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-11-25", **headers},
+                                        json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}})
+        if response.headers.get("content-type", "").startswith("text/event-stream"):
+            body = next(json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ") and '"id"' in line)
+            return httpx.Response(response.status_code, json=body, request=response.request)
+        return response
+
+
+def bearer(token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+class SignInTests(unittest.IsolatedAsyncioTestCase):
+    async def test_everything_is_off_until_it_is_switched_on(self):
+        async with Hosted() as hosted:
+            self.assertIn((await hosted.http.get("/.well-known/oauth-protected-resource/mcp")).status_code, (401, 404))
+            self.assertIn((await hosted.rpc("/claude/mcp", "tools/list", **bearer("nat_claude"))).status_code, (401, 404))
+            refused = await hosted.rpc("/mcp", "tools/list", **bearer("nat_full"))
+            self.assertEqual(refused.status_code, 401)
+            self.assertNotIn("www-authenticate", refused.headers)
+            self.assertFalse([path for path, _ in hosted.calls if path == "/oauth/mcp-token"])
+            self.assertTrue((await hosted.http.get("/mcp/server-card")).json()["remotes"][0]["headers"][0]["isRequired"])
+
+    async def test_each_address_says_where_to_sign_in(self):
+        async with Hosted(NATIV_MCP_SIGN_IN="1") as hosted:
+            for resource, path in ((FULL, "/mcp"), (CLAUDE, "/claude/mcp")):
+                refused = await hosted.rpc(path, "tools/call", {"name": "get_languages", "arguments": {}})
+                self.assertEqual(refused.status_code, 401)
+                where = refused.headers["www-authenticate"].split('resource_metadata="')[1].split('"')[0]
+                self.assertEqual(where, f"https://mcp.usenativ.com/.well-known/oauth-protected-resource{path}")
+                document = (await hosted.http.get(where, headers={"Origin": "https://claude.ai"})).json()
+                self.assertEqual(document["resource"], resource)
+                self.assertEqual(document["authorization_servers"], ["https://api.usenativ.com/oauth/mcp"])
+            # ChatGPT's own documents are untouched.
+            for path in ("/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/chatgpt/mcp"):
+                document = (await hosted.http.get(path)).json()
+                self.assertEqual((document["resource"], document["authorization_servers"]), (PLUGIN, ["https://api.usenativ.com"]))
+            # Without a key or a sign-in, people can still look around.
+            self.assertEqual((await hosted.rpc("/mcp", "tools/list")).status_code, 200)
+
+    async def test_a_sign_in_works_on_its_own_address_only(self):
+        async with Hosted(NATIV_MCP_SIGN_IN="1") as hosted:
+            for path, token, expected in (
+                ("/mcp", "nat_full", 200), ("/claude/mcp", "nat_claude", 200), ("/chatgpt/mcp", "nat_plugin", 200),
+                ("/mcp", "nat_claude", 401), ("/mcp", "nat_plugin", 401), ("/claude/mcp", "nat_full", 401), ("/claude/mcp", "nat_plugin", 401),
+                ("/chatgpt/mcp", "nat_claude", 401), ("/mcp", "nat_unknown", 401), ("/mcp", "nat_" + "x" * 600, 401), ("/mcp", "nat_outage", 503),
+            ):
+                with self.subTest(path=path, token=token[:12]):
+                    self.assertEqual((await hosted.rpc(path, "tools/list", **bearer(token))).status_code, expected)
+            expired = await hosted.rpc("/mcp", "tools/list", **bearer("nat_unknown"))
+            self.assertIn('error="invalid_token"', expired.headers["www-authenticate"])
+            # A sign-in is not an API key: other headers and the JSON API refuse it.
+            self.assertEqual((await hosted.rpc("/mcp", "tools/list", **{"X-API-Key": "nat_full"})).status_code, 401)
+            self.assertEqual((await hosted.http.post("/tools/get_languages", headers=bearer("nat_full"), json={})).status_code, 401)
+            self.assertEqual((await hosted.rpc("/claude/mcp", "tools/list", **{"X-API-Key": "nativ_alice"})).status_code, 401)
+            self.assertEqual((await hosted.rpc("/mcp", "tools/list", **{"X-API-Key": "nativ_alice"})).status_code, 200)
+
+    async def test_tools_run_as_the_person_who_signed_in(self):
+        seen = []
+
+        async def languages(client):
+            seen.append((client.headers.get("Authorization"), client.headers.get("X-API-Key"), hosted_request.get().identity))
+            return {"languages": []}
+
+        async with Hosted(NATIV_MCP_SIGN_IN="1") as hosted:
+            with patch("nativ_mcp.client.NativClient.get_languages", languages):
+                for path, token in (("/mcp", "nat_full"), ("/claude/mcp", "nat_claude")):
+                    self.assertEqual((await hosted.rpc(path, "tools/call", {"name": "get_languages", "arguments": {}}, **bearer(token))).status_code, 200)
+        self.assertEqual(seen, [("Bearer nat_full", None, "42"), ("Bearer nat_claude", None, "42")])
+        self.assertIsNone(hosted_request.get())
+
+    async def test_claude_connection_offers_only_what_its_directory_allows(self):
+        async with Hosted(NATIV_MCP_SIGN_IN="1") as hosted:
+            tools = (await hosted.rpc("/claude/mcp", "tools/list", **bearer("nat_claude"))).json()["result"]["tools"]
+            self.assertEqual([tool["name"] for tool in tools], list(sign_in.CLAUDE_TOOLS))
+            for tool in tools:
+                self.assertTrue(tool["title"])
+                self.assertIn("destructiveHint", tool["annotations"])
+                self.assertLessEqual(len(tool["name"]), 64)
+            for name in ("localize_image", "synthesize_audio", "clone_voice", "preview_voice", "localize_video_dialogue", "delete_style_guide"):
+                answer = (await hosted.rpc("/claude/mcp", "tools/call", {"name": name, "arguments": {}}, **bearer("nat_claude"))).json()
+                self.assertTrue(answer.get("error") or answer["result"]["isError"], name)
+            started = (await hosted.rpc("/claude/mcp", "initialize", {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}, **bearer("nat_claude"))).json()
+            instructions = started["result"]["instructions"]
+        self.assertLess(len(instructions), 2048)
+        hidden = set(TOOLS) - set(sign_in.CLAUDE_TOOLS)
+        self.assertFalse([name for name in hidden if name in instructions])
+
+    async def test_card_and_landing_page_mention_sign_in_once_it_works(self):
+        async with Hosted(NATIV_MCP_SIGN_IN="true") as hosted:
+            self.assertFalse((await hosted.http.get("/mcp/server-card")).json()["remotes"][0]["headers"][0]["isRequired"])
+            self.assertIn("Sign in from your AI app", (await hosted.http.get("/")).text)
+
+    def test_credit_errors_never_ask_a_signed_in_person_to_buy(self):
+        from nativ_mcp.client import NativClient
+        self.assertNotIn("Top up", str(NativClient("nat_x", bearer=True)._out_of_credits()))
+        with patch.dict(os.environ, {"NATIV_API_KEY": "nativ_local"}):
+            self.assertEqual(_get_client().headers["X-API-Key"], "nativ_local")
+
+
+if __name__ == "__main__":
+    unittest.main()

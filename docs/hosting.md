@@ -28,8 +28,8 @@ Use an MCP client that supports a remote Streamable HTTP URL and custom headers:
 
 `Authorization: Bearer nativ_your_api_key_here` is also accepted when a client
 supports manually configured bearer credentials. Supply only one credential
-header. OAuth discovery and interactive sign-in are not implemented on this full-server
-endpoint. The separate focused OAuth connection below has a different catalogue.
+header. Interactive sign-in is optional: see [Signing in instead of using a key](#signing-in-instead-of-using-a-key).
+The separate ChatGPT connection below has a different catalogue.
 
 ### Public capability discovery
 
@@ -71,6 +71,19 @@ Every failure says what happened and what to do next. The JSON API also returns 
 | 504 | `timeout` | The work may have finished. Check usage before repeating a paid step |
 
 Before version 0.6.0 every one of these was a plain 502 on the JSON API.
+
+### Signing in instead of using a key
+
+Set `NATIV_MCP_SIGN_IN=1` after the matching Nativ API release is live. Until then only API keys work and nothing below exists.
+
+| Address | Made for | Tools |
+| --- | --- | --- |
+| `/mcp` | Claude Code, Cursor, VS Code and other clients | Every tool |
+| `/claude/mcp` | Claude's connector directory, which does not list image, video or audio generation | Text, subtitles, reading and checking images |
+
+A call without credentials returns 401 with a `WWW-Authenticate` header that points to `/.well-known/oauth-protected-resource/mcp` (or `/claude/mcp`). That document names the sign-in service, `https://api.usenativ.com/oauth/mcp`. A sign-in works on the address it was made for and nowhere else. It does not work on the JSON API. API keys keep working on `/mcp`.
+
+The ChatGPT connection keeps its own sign-in, documents and tokens.
 
 ### Authentication boundaries
 

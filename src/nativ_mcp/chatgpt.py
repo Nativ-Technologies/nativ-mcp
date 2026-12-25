@@ -87,8 +87,8 @@ class PluginAuthentication:
             except (httpx.HTTPError, ValueError):
                 return await JSONResponse({"error": "Nativ authentication is temporarily unavailable"}, status_code=503)(scope, receive, send)
         if not record or record.get("active") is not True or record.get("resource") != self.resource or record.get("scope") != SCOPE or not record.get("user_id"):
-            origin = self.resource.split("/chatgpt/mcp")[0]
-            challenge = f'Bearer resource_metadata="{origin}/.well-known/oauth-protected-resource/chatgpt/mcp", scope="{SCOPE}"'
+            parts = urlsplit(self.resource)
+            challenge = f'Bearer resource_metadata="{parts.scheme}://{parts.netloc}/.well-known/oauth-protected-resource{parts.path}", scope="{SCOPE}"'
             return await JSONResponse({"error": "Connect your Nativ account to use this plugin"}, status_code=401,
                                       headers={"WWW-Authenticate": challenge, "Cache-Control": "no-store"})(scope, receive, send)
         try:
