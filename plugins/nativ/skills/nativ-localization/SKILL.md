@@ -26,6 +26,7 @@ Nativ translates with a workspace's own brand voice, glossary, style guides and 
 | One text | `translate` |
 | A JSON or ARB locale file, and you have a shell | `npx nativ-sdk localize`, see [App strings](#app-strings-and-i18n-files) |
 | Several strings, UI labels, any other i18n file | `translate_batch` with `output_format: "json"` |
+| Ad headlines and descriptions with a character limit | `translate_batch` with `max_characters`, one call for each limit |
 | An image with words in it | `extract_image_text`, then `translate` for each piece, then `localize_image` |
 | Subtitles, or a video that needs them | `localize_subtitles` |
 | Subtitles that need review and edits | `upload_subtitle`, `get_subtitle_review`, `update_subtitle_review`, `export_subtitle` |
@@ -51,7 +52,7 @@ For other formats, or without a shell:
 4. In `context`, say what the product is, where the strings appear, and that `{name}`, `%s`, `{{count}}`, ICU syntax and HTML tags must stay exactly as they are.
 5. Write each translation back by position. Keep the keys, order and indentation.
 6. Check the result with code: same number of strings, every placeholder and tag still there, and the file still parses. Send any string that fails through `translate` again with a note about what to keep.
-7. If a label has to fit a small space, use `translate` with `max_characters`.
+7. If labels have to fit a small space, set `max_characters`. Anything still too long comes back with `over_limit: true`. Send those through `translate` again and ask for a shorter version.
 
 Languages have different plural forms. For ICU plurals, translate the text of each branch and add the forms the target language needs.
 

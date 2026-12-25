@@ -103,7 +103,7 @@ async def translate(
     context: Annotated[str, Field(description='Optional context to guide the translation (e.g. "marketing headline for Gen Z audience").')] = "",
     glossary: Annotated[str, Field(description='Optional inline glossary as CSV (e.g. "term,translation\\nbrand,marque").')] = "",
     formality: Annotated[str, Field(description='Tone override — one of: very_informal, informal, neutral, formal, very_formal.')] = "",
-    max_characters: Annotated[int, Field(description='Optional strict character limit for the translation output.')] = 0,
+    max_characters: Annotated[int, Field(description='Optional strict character limit for the translation output. The result says if it is still too long.')] = 0,
     backtranslate: Annotated[bool, Field(description='If true, also returns a back-translation to verify intent.')] = False,
 ) -> str:
     """Translate text using Nativ's AI localization engine.
@@ -126,7 +126,10 @@ async def translate(
         backtranslate=backtranslate,
     )
 
-    parts = [f"**Translation ({target_language}):** {result.get('translated_text', '')}"]
+    translated = result.get("translated_text", "")
+    parts = [f"**Translation ({target_language}):** {translated}"]
+    if 0 < max_characters < len(translated):
+        parts.append(f"\n**Over the limit:** {len(translated)} characters, the limit is {max_characters}. Get a shorter version before you use it.")
 
     tm = result.get("tm_match")
     if tm and tm.get("score", 0) > 0:
@@ -153,6 +156,8 @@ async def translate_batch(
     context: Annotated[str, Field(description='Optional context to guide all translations.')] = "",
     formality: Annotated[str, Field(description='Tone override for all translations.')] = "",
     output_format: Annotated[Literal["text", "json"], Field(description='"text" returns a readable numbered list. "json" returns an array of source, translation and tm_score, which is easier to write back to a file.')] = "text",
+    glossary: Annotated[str, Field(description='Optional inline glossary as CSV, used for every text (e.g. "term,translation\\nbrand,marque").')] = "",
+    max_characters: Annotated[int, Field(description='Optional character limit for each translation, for example 30 for ad headlines. Results that are still too long are marked.')] = 0,
 ) -> str:
     """Translate multiple texts to a single target language.
 
@@ -169,7 +174,8 @@ async def translate_batch(
         translated_results = await asyncio.wait_for(client.translate_batch(
             texts, target_language, language_code=target_language_code or None,
             source_language=source_language, source_language_code=source_language_code,
-            context=context or None, formality=formality or None,
+            context=context or None, formality=formality or None, glossary=glossary or None,
+            max_characters=max_characters if max_characters > 0 else None,
         ), timeout=_BATCH_DEADLINE_SECONDS)
     except asyncio.TimeoutError as exc:
         logger.warning("event=mcp_batch_timeout batch_id=%s elapsed_s=%.3f", batch_id, time.monotonic() - started)
@@ -198,19 +204,27 @@ async def translate_batch(
             raise NativToolError(f"{reason} No complete batch was returned.", code=reason.code) from exc
         raise
     logger.info("event=mcp_batch_complete batch_id=%s items=%s elapsed_s=%.3f", batch_id, len(texts), time.monotonic() - started)
+    limited = max_characters > 0
     if output_format == "json":
-        return json.dumps({
-            "target_language": target_language,
-            "translations": [
-                {"source": text, "translation": result["translated_text"], "tm_score": (result.get("tm_match") or {}).get("score") or 0}
-                for text, result in zip(texts, translated_results)
-            ],
-        }, ensure_ascii=False)
+        translations = []
+        for text, result in zip(texts, translated_results):
+            entry = {"source": text, "translation": result["translated_text"], "tm_score": (result.get("tm_match") or {}).get("score") or 0}
+            if limited:
+                entry["characters"] = len(result["translated_text"])
+                entry["over_limit"] = entry["characters"] > max_characters
+            translations.append(entry)
+        return json.dumps({"target_language": target_language, "translations": translations}, ensure_ascii=False)
     results = []
+    too_long = []
     for i, (text, result) in enumerate(zip(texts, translated_results)):
         tm = result.get("tm_match")
         tm_note = f" (TM {tm['score']:.0f}%)" if tm and tm.get("score", 0) > 0 else ""
+        if limited and len(result["translated_text"]) > max_characters:
+            too_long.append(str(i + 1))
+            tm_note += f" (too long: {len(result['translated_text'])} characters)"
         results.append(f"{i+1}. \"{text}\" → \"{result['translated_text']}\"{tm_note}")
+    if too_long:
+        results.append(f"\nOver the limit of {max_characters} characters: {', '.join(too_long)}. Get shorter versions before you use them.")
 
     header = f"**Batch translation to {target_language}** ({len(texts)} items):\n"
     return header + "\n".join(results)

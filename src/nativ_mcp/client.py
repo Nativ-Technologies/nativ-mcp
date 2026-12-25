@@ -148,6 +148,7 @@ class NativClient:
         self, texts: list[str], language: str, *, language_code: str | None = None,
         source_language: str = "English", source_language_code: str = "en",
         context: str | None = None, formality: str | None = None,
+        glossary: str | None = None, max_characters: int | None = None,
     ) -> list[dict[str, Any]]:
         """Use the backend's shared-context batch path, preserving input order."""
         if not texts:
@@ -171,7 +172,8 @@ class NativClient:
                 "tool": "api", "origin": "mcp_batch_translation",
                 "include_tm_info": True, "include_rationale": False, "backtranslate": False,
             }
-            for name, value in (("language_code", language_code), ("context", context), ("formality", formality)):
+            for name, value in (("language_code", language_code), ("context", context), ("formality", formality),
+                                ("glossary", glossary), ("max_characters", max_characters)):
                 if value:
                     body[name] = value
             result = await self._request("POST", "/text/culturalize", json_body=body)

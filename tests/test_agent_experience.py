@@ -208,6 +208,32 @@ class BatchFormatTests(unittest.IsolatedAsyncioTestCase):
             {"source": "Line 1\nLine 2", "translation": "Ligne 1\nLigne 2", "tm_score": 0},
         ])
 
+    async def test_a_limit_and_a_glossary_apply_to_every_text_and_long_results_are_marked(self):
+        answer = {"translated_text": '["Jetzt sparen", "Kostenloser Versand ab heute"]'}
+        with patch.dict(os.environ, {"NATIV_API_KEY": "nativ_test"}), patch(
+            "nativ_mcp.client.NativClient._request", AsyncMock(return_value=answer),
+        ) as upstream:
+            async with Client(mcp) as client:
+                arguments = {"texts": ["Save now", "Free delivery from today"], "target_language": "German",
+                             "max_characters": 20, "glossary": "term,translation\ndelivery,Versand"}
+                text = (await client.call_tool("translate_batch", arguments)).content[0].text
+                data = json.loads((await client.call_tool("translate_batch", {**arguments, "output_format": "json"})).content[0].text)
+        body = upstream.call_args.kwargs["json_body"]
+        self.assertEqual((body["max_characters"], body["glossary"]), (20, "term,translation\ndelivery,Versand"))
+        self.assertIn('1. "Save now" → "Jetzt sparen"\n', text)
+        self.assertIn('"Kostenloser Versand ab heute" (too long: 28 characters)', text)
+        self.assertIn("Over the limit of 20 characters: 2.", text)
+        self.assertEqual([(item["characters"], item["over_limit"]) for item in data["translations"]], [(12, False), (28, True)])
+
+    async def test_one_translation_over_its_limit_says_so(self):
+        for limit, warned in ((20, True), (28, False), (0, False)):
+            with self.subTest(limit=limit), patch.dict(os.environ, {"NATIV_API_KEY": "nativ_test"}), patch(
+                "nativ_mcp.client.NativClient._request", AsyncMock(return_value={"translated_text": "Kostenloser Versand ab heute"}),
+            ):
+                async with Client(mcp) as client:
+                    text = (await client.call_tool("translate", {"text": "Free delivery", "target_language": "German", "max_characters": limit})).content[0].text
+                self.assertEqual("Over the limit" in text, warned)
+
 
 class SetupGuideTests(unittest.TestCase):
     def test_guides_are_short_and_contain_no_real_key(self):

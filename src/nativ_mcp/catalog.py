@@ -110,8 +110,9 @@ TOOLS: dict[str, ToolInfo] = {
         "Translate a list of related texts into one language in a single call: UI strings, i18n and locale files, "
         "app labels, ad variations, subtitle cues. Shared context keeps terms consistent across the list, and the "
         "order is preserved. Returns numbered source and translation pairs. Uses credits, but costs less than "
-        "separate translate calls. If the call fails, nothing in the batch is returned. Does not take a glossary, "
-        "character limit or back-translation; use translate for those.",
+        "separate translate calls. Optional: context, a glossary, formality and a character limit for each text, for "
+        "example 30 for ad headlines. If the call fails, nothing in the batch is returned. For a back-translation, "
+        "use translate.",
         "generate",
     ),
     "search_translation_memory": ToolInfo(
