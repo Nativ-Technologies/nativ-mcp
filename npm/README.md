@@ -260,6 +260,8 @@ When something fails, the message says what went wrong and what to do next. For 
 
 **Can I use it without MCP?** Yes. Every tool is also a JSON endpoint: `POST https://mcp.usenativ.com/tools/translate`. Here is the [schema](https://mcp.usenativ.com/json-openapi.json). There are SDKs for [Python](https://github.com/Nativ-Technologies/nativ-python) (`pip install nativ`) and [Node.js](https://github.com/Nativ-Technologies/nativ-node) (`npm install nativ-sdk`), tools for [LangChain](https://github.com/Nativ-Technologies/langchain-nativ), [LlamaIndex](https://github.com/Nativ-Technologies/llamaindex-nativ) and the [Vercel AI SDK](https://github.com/Nativ-Technologies/nativ-vercel-ai), and a [GitHub Action](https://github.com/Nativ-Technologies/nativ-github-action) for i18n files.
 
+**Can I use it from the Claude or OpenAI API?** Yes. Both can call the hosted server themselves, so there is no tool loop to write. Pass `https://mcp.usenativ.com/mcp` as the server address and your key as the authorization token. Here are [both examples](https://www.usenativ.com/integrations/build/#ai-apis).
+
 **Can it translate a whole locale file?** Yes. Ask your assistant, or run one command: `uvx nativ localize locales/en.json --to fr,de,ja`. It translates only the strings that are missing and leaves out any translation that lost a placeholder.
 
 **Where does my content go?** To Nativ, using your key. See the [privacy policy](https://www.usenativ.com/legal/privacy-policy/) and [security policy](https://www.usenativ.com/legal/security-policy/).

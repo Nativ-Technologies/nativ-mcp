@@ -1,4 +1,5 @@
 """What an AI assistant sees: names, wording, safety hints, errors and public pages."""
+import ast
 import asyncio
 import json
 import os
@@ -19,7 +20,7 @@ from nativ_mcp.errors import OUTCOMES
 from nativ_mcp.files import save_bytes
 from nativ_mcp.hosted import create_app
 from nativ_mcp.server import mcp
-from nativ_mcp.setup_guide import ALIASES, CLIENTS, setup_guide
+from nativ_mcp.setup_guide import ALIASES, CLIENTS, HOSTED_URL, setup_guide
 
 
 class CatalogueTests(unittest.IsolatedAsyncioTestCase):
@@ -217,6 +218,13 @@ class SetupGuideTests(unittest.TestCase):
             self.assertNotRegex(text, r"nativ_[A-Za-z0-9]{16,}")
         self.assertIn(".vscode/mcp.json", setup_guide("VS Code"))
         self.assertIn("general settings", setup_guide("Some New Client"))
+        for name, field in (("Claude API", "authorization_token"), ("OpenAI Responses", '"authorization"')):
+            code = re.search(r"```python\n(.*?)```", setup_guide(name), re.DOTALL).group(1)
+            ast.parse(code)
+            self.assertIn(f"{HOSTED_URL}?toolsets=text", code)
+            self.assertIn(field, code)
+            for tool in re.findall(r'"allowed_tools": \[(.*?)\]', code):
+                self.assertLessEqual(set(ast.literal_eval(f"[{tool}]")), set(TOOLS))
         self.assertTrue(set(ALIASES.values()) <= set(CLIENTS))
 
     def test_json_examples_parse(self):

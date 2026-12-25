@@ -22,7 +22,7 @@ Nativ translates and localizes text, images, audio, video and subtitles with a t
 
 In ChatGPT, install the Nativ plugin and sign in. No key is needed: {CHATGPT_PLUGIN_URL}
 
-Call this tool again with `client` set for exact settings: claude-code, claude-desktop, chatgpt, codex, cursor, vscode, windsurf, gemini-cli, http-api, python or node."""
+Call this tool again with `client` set for exact settings: claude-code, claude-desktop, chatgpt, codex, cursor, vscode, windsurf, gemini-cli, claude-api, openai-api, http-api, python or node."""
 
 WORKFLOWS = """\
 ## Which tools to use
@@ -220,6 +220,56 @@ console.log(result.translatedText);
 For related strings, use `nativ.translateBatch([...], "French", { sharedContext: true })`. It sends up to 32 in one paid request and keeps terms consistent.
 
 For the Vercel AI SDK, use `nativ-vercel-ai`.""",
+    "claude-api": f"""\
+## Claude API
+
+Give Claude the Nativ tools in one request. Anthropic's servers call Nativ, so there is no tool loop to write.
+
+```python
+import os
+import anthropic
+
+response = anthropic.Anthropic().beta.messages.create(
+    model="your-model",  # any current Claude model
+    max_tokens=2000,
+    messages=[{{"role": "user", "content": "Translate 'Welcome back' into French and Japanese with Nativ."}}],
+    mcp_servers=[{{
+        "type": "url",
+        "name": "nativ",
+        "url": "{HOSTED_URL}?toolsets=text",
+        "authorization_token": os.environ["NATIV_API_KEY"],
+    }}],
+    tools=[{{"type": "mcp_toolset", "mcp_server_name": "nativ"}}],
+    betas=["mcp-client-2025-11-20"],
+)
+print("".join(block.text for block in response.content if block.type == "text"))
+```""",
+    "openai-api": f"""\
+## OpenAI API
+
+Give the model the Nativ tools in one request to the Responses API. OpenAI's servers call Nativ, so there is no tool loop to write. The older Assistants API has ended.
+
+```python
+import os
+from openai import OpenAI
+
+response = OpenAI().responses.create(
+    model="your-model",  # any current model that can use tools
+    input="Translate 'Welcome back' into French and Japanese with Nativ.",
+    tools=[{{
+        "type": "mcp",
+        "server_label": "nativ",
+        "server_description": "Translation and localization in our brand voice",
+        "server_url": "{HOSTED_URL}?toolsets=text",
+        "authorization": os.environ["NATIV_API_KEY"],
+        "allowed_tools": ["get_languages", "translate", "translate_batch", "search_translation_memory"],
+        "require_approval": "never",
+    }}],
+)
+print(response.output_text)
+```
+
+The allowed tools only read and translate. To let the model save to translation memory, add `add_translation_memory_entry` and ask for approval.""",
     "other": f"""\
 ## Any other MCP client
 
@@ -232,6 +282,8 @@ ALIASES = {
     "claude": "claude-desktop", "claude-app": "claude-desktop", "claudedesktop": "claude-desktop",
     "claudecode": "claude-code", "claude-cli": "claude-code",
     "openai": "chatgpt", "gpt": "chatgpt", "chat-gpt": "chatgpt",
+    "anthropic": "claude-api", "anthropic-api": "claude-api", "messages-api": "claude-api",
+    "openai-responses": "openai-api", "responses-api": "openai-api", "openai-agents": "openai-api",
     "openai-codex": "codex", "codex-cli": "codex",
     "vs-code": "vscode", "visual-studio-code": "vscode", "copilot": "vscode", "github-copilot": "vscode",
     "gemini": "gemini-cli",
