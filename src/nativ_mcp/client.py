@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 
 from nativ_mcp import __version__
+from nativ_mcp.errors import InsufficientCredits, InvalidInput, NativToolError
 
 DEFAULT_API_URL = "https://api.usenativ.com"
 
@@ -29,6 +30,12 @@ class NativClient:
             "User-Agent": f"nativ-mcp/{__version__}",
         }
 
+    def _out_of_credits(self) -> InsufficientCredits:
+        # App directories do not allow a purchase prompt on the sign-in connection.
+        if "Authorization" in self.headers:
+            return InsufficientCredits("Insufficient Nativ credits for this request.")
+        return InsufficientCredits("Insufficient Nativ credits for this request. Top up at https://dashboard.usenativ.com, then try again.")
+
     async def _request(
         self,
         method: str,
@@ -46,7 +53,7 @@ class NativClient:
                 params=params,
             )
             if resp.status_code == 402:
-                raise RuntimeError("Insufficient Nativ credits for this request." if "Authorization" in self.headers else "Insufficient Nativ credits. Top up at https://dashboard.usenativ.com")
+                raise self._out_of_credits()
             resp.raise_for_status()
             return resp.json()
 
@@ -68,7 +75,7 @@ class NativClient:
                 params=params,
             )
             if resp.status_code == 402:
-                raise RuntimeError("Insufficient Nativ credits for this request." if "Authorization" in self.headers else "Insufficient Nativ credits. Top up at https://dashboard.usenativ.com")
+                raise self._out_of_credits()
             resp.raise_for_status()
             return resp.json()
 
@@ -94,7 +101,7 @@ class NativClient:
                 return data, mime
             response.raise_for_status()
             if len(response.content) > 100 * 1024 * 1024:
-                raise RuntimeError("Subtitle export exceeds the 100 MiB limit.")
+                raise NativToolError("The subtitle export is larger than 100 MB.", code="too_large")
             return response.content, response.headers.get("content-type", "application/octet-stream").split(";")[0]
 
     # -- Translation --------------------------------------------------------
@@ -149,7 +156,7 @@ class NativClient:
         current: list[str] = []
         for text in texts:
             if len(json.dumps([text], ensure_ascii=False)) > 50000:
-                raise ValueError("A batch segment exceeds the 50,000-character API limit.")
+                raise InvalidInput("One of the texts is longer than 50,000 characters. Split it into shorter parts.")
             if current and (len(current) >= 32 or len(json.dumps(current + [text], ensure_ascii=False)) > 50000):
                 chunks.append(current)
                 current = []
@@ -171,11 +178,11 @@ class NativClient:
             try:
                 translated = json.loads(result["translated_text"])
             except (KeyError, TypeError, ValueError) as exc:
-                raise RuntimeError("Nativ did not return a valid batch. Deploy the batch-enabled backend before this MCP release.") from exc
+                raise NativToolError("Nativ did not return a readable batch, so nothing was translated. Try again with fewer texts.", code="no_result") from exc
             if (not isinstance(translated, list) or len(translated) != len(chunk)
                     or any(not isinstance(t, str) or (source.strip() and not t.strip())
                            for source, t in zip(chunk, translated))):
-                raise RuntimeError("Nativ returned an incomplete batch; no successful batch is being reported.")
+                raise NativToolError("Nativ returned an incomplete batch, so none of it is being reported as done. Try again with fewer texts.", code="no_result")
             details = result.get("segment_details") or []
             for i, text in enumerate(translated):
                 detail = details[i] if i < len(details) and isinstance(details[i], dict) else {}

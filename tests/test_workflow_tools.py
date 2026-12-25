@@ -7,7 +7,7 @@ import re
 import tempfile
 import unittest
 
-from test_parameter_descriptions import without_descriptions
+from test_parameter_descriptions import assert_compatible
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -15,6 +15,7 @@ import httpx
 from jsonschema import Draft202012Validator
 from mcp import Client
 
+from nativ_mcp.catalog import TOOLS
 from nativ_mcp.client import NativClient
 from nativ_mcp.hosted import create_app
 from nativ_mcp.runtime import hosted_request
@@ -153,11 +154,8 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
             }
         for name, schemas in ORIGINAL.items():
             with self.subTest(tool=name):
-                self.assertEqual(
-                    without_descriptions({key: current[name].get(key) for key in schemas}),
-                    without_descriptions(schemas)
-                )
-        self.assertEqual(len(current), 54)
+                assert_compatible(self, {"name": name, **schemas}, current[name])
+        self.assertEqual(set(current), set(TOOLS))
 
     async def test_all_new_tools_send_requests_matching_production_contract(self):
         f = str(self.file)
@@ -354,7 +352,7 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         async with Client(mcp) as client:
             tools = {tool.name for tool in (await client.list_tools()).tools}
         dialogue_tools = {"localize_video_dialogue", "review_video_dialogue", "rerun_video_dialogue"}
-        self.assertEqual({name for name, *_ in cases}, tools - set(ORIGINAL) - dialogue_tools)
+        self.assertEqual({name for name, *_ in cases}, tools - set(ORIGINAL) - dialogue_tools - {"nativ_setup_guide"})
         for name, args, method, path in cases:
             with self.subTest(tool=name):
                 before = len(self.requests)

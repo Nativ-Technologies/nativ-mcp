@@ -17,9 +17,14 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, FileResponse, PlainTextResponse
 from starlette.routing import Route, Mount
 
+from nativ_mcp.catalog import API_KEYS_URL, SERVER_WEBSITE, parse_toolsets
 from nativ_mcp.client import DEFAULT_API_URL
-from nativ_mcp.runtime import HostedRequest, hosted_request
 from nativ_mcp.json_api import routes as json_routes
+from nativ_mcp.public_docs import PATHS as PUBLIC_PATHS, routes as public_routes
+from nativ_mcp.registration import request_toolsets
+from nativ_mcp.runtime import HostedRequest, hosted_request
+
+KEY_HELP = f"Create a key at {API_KEYS_URL}. Setup steps: {SERVER_WEBSITE}"
 
 
 class APIKeyMiddleware:
@@ -37,13 +42,26 @@ class APIKeyMiddleware:
             await self.app(scope, receive, send)
             return
         request = Request(scope, receive)
-        if request.url.path == "/health":
+        if request.url.path == "/health" or request.url.path in PUBLIC_PATHS:
             await self.app(scope, receive, send)
             return
         invalid = await self.security.validate_request(request)
         if invalid is not None:
             await invalid(scope, receive, send)
             return
+        # A connection can load part of the catalogue: ?toolsets=text,images
+        try:
+            toolsets = parse_toolsets(request.query_params.get("toolsets") or request.headers.get("x-nativ-toolsets"))
+        except ValueError as exc:
+            await JSONResponse({"error": str(exc)}, status_code=400)(scope, receive, send)
+            return
+        selection = request_toolsets.set(toolsets)
+        try:
+            await self._serve(request, scope, receive, send)
+        finally:
+            request_toolsets.reset(selection)
+
+    async def _serve(self, request: Request, scope: dict, receive: Any, send: Any) -> None:
         if request.url.path in ("/openapi.json", "/json-openapi.json", "/chatgpt/mcp", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/chatgpt/mcp", "/.well-known/openai-apps-challenge"):
             await self.app(scope, receive, send)
             return
@@ -71,7 +89,7 @@ class APIKeyMiddleware:
             if scheme.lower() == "bearer":
                 api_key = value.strip()
         if not re.fullmatch(r"nativ_[A-Za-z0-9_-]{1,250}", api_key):
-            response = JSONResponse({"error": "A Nativ API key is required in X-API-Key or Authorization: Bearer."}, status_code=401)
+            response = JSONResponse({"error": f"A Nativ API key is required in X-API-Key or Authorization: Bearer. {KEY_HELP}"}, status_code=401)
             await response(scope, receive, send)
             return
         try:
@@ -85,7 +103,7 @@ class APIKeyMiddleware:
             await response(scope, receive, send)
             return
         if verification.status_code != 200:
-            response = JSONResponse({"error": "Invalid or expired Nativ API key."}, status_code=401)
+            response = JSONResponse({"error": f"Invalid or expired Nativ API key. {KEY_HELP}"}, status_code=401)
             await response(scope, receive, send)
             return
         try:
@@ -159,11 +177,12 @@ def create_app(*, artifact_store: Any = None, api_transport: httpx.AsyncBaseTran
     # New routes reuse the existing tools without changing the MCP wire
     # protocol or the REST API schema already shared with customers.
     app.routes[:0] = json_routes(mcp, public_url.removesuffix("/mcp").rstrip("/"))
+    app.routes[:0] = public_routes(public_url)
     app.add_middleware(APIKeyMiddleware, client=api_client, artifact_store=artifact_store, security=security, discovery_app=discovery)
     if origins:
         app.add_middleware(
             CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "DELETE"],
-            allow_headers=["Content-Type", "X-API-Key", "Authorization", "Mcp-Protocol-Version", "Mcp-Session-Id", "Mcp-Method", "Mcp-Name"],
+            allow_headers=["Content-Type", "X-API-Key", "X-Nativ-Toolsets", "Authorization", "Mcp-Protocol-Version", "Mcp-Session-Id", "Mcp-Method", "Mcp-Name"],
             expose_headers=["Mcp-Session-Id"],
         )
     return app

@@ -16,16 +16,24 @@ import uuid
 import httpx
 from mcp.server.mcpserver.exceptions import ToolError
 from urllib.parse import urlparse
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
-from mcp.server import MCPServer
+from mcp.types import Icon
 from pydantic import Field
 
+from nativ_mcp import __version__
+from nativ_mcp.catalog import (
+    API_KEYS_URL, DASHBOARD_URL, SERVER_DESCRIPTION, SERVER_ICON, SERVER_INSTRUCTIONS, SERVER_NAME, SERVER_TITLE,
+    SERVER_WEBSITE,
+)
 from nativ_mcp.client import NativClient
+from nativ_mcp.errors import InvalidInput, NativToolError, explain_request_error, explain_response
 from nativ_mcp.files import read_file as _read_local_file, read_image as _read_local_image
 from nativ_mcp.files import save_base64 as _save_base64_image, save_subtitle
-from nativ_mcp.runtime import hosted_request
 from nativ_mcp.progress import tool_progress
+from nativ_mcp.registration import NativServer, tool_registrar
+from nativ_mcp.runtime import hosted_request
+from nativ_mcp.setup_guide import setup_guide
 
 logging.basicConfig(level=logging.INFO, stream=sys.stderr)
 logger = logging.getLogger("nativ-mcp")
@@ -42,9 +50,10 @@ def _get_client() -> NativClient:
     remote = hosted_request.get()
     api_key = remote.api_key if remote is not None else os.environ.get("NATIV_API_KEY")
     if not api_key:
-        raise ToolError(
-            "NATIV_API_KEY environment variable is required. "
-            "Create one at https://dashboard.usenativ.com → Settings → API Keys"
+        raise NativToolError(
+            f"Nativ needs an API key. Create one at {API_KEYS_URL} and set NATIV_API_KEY in this server's "
+            "environment, then restart it. The nativ_setup_guide tool has the exact settings for each AI client.",
+            code="unauthorized",
         )
     base_url = os.environ.get("NATIV_API_URL")
     return NativClient(api_key, base_url, bearer=remote is not None and remote.authentication == "oauth")
@@ -59,33 +68,32 @@ def _fmt_json(data: Any) -> str:
 # MCP Server
 # ---------------------------------------------------------------------------
 
-mcp = MCPServer(
-    "nativ",
+mcp = NativServer(
+    SERVER_NAME,
+    title=SERVER_TITLE,
+    description=SERVER_DESCRIPTION,
+    instructions=SERVER_INSTRUCTIONS,
+    website_url=SERVER_WEBSITE,
+    icons=[Icon(src=SERVER_ICON, mime_type="image/png", sizes=["180x180"])],
+    version=__version__,
     middleware=[tool_progress],
-    instructions=(
-        "Nativ is an AI-powered localization platform. Use the available tools to "
-        "translate text, search translation memory, manage TM entries, access "
-        "style guides, localize images, transcribe and dub audio/video, and "
-        "localize subtitles. Always use the user's configured languages and "
-        "respect their brand voice and style settings. Translate related text, "
-        "subtitle cues, and voiceover segments together with translate_batch "
-        "instead of separate translate calls. Surface translation errors before "
-        "synthesizing audio or assembling video. For original-speaker dubbing, "
-        "check get_audio_capabilities, use transcribe_audio_detailed to retain "
-        "speaker IDs and full timings, then reuse a saved clone from list_voices "
-        "or create_byo_voice with the user's ownership/permission confirmation. "
-        "Use synthesize_audio_advanced for speaker-specific voices and music. "
-        "Respect the actual processed duration and transcript boundaries. "
-        "Use list_language_settings and list_style_guides for IDs before editing "
-        "workspace settings; persist changes only when requested."
-    ),
 )
+# Titles, descriptions and safety hints live in catalog.py.
+tool = tool_registrar(mcp)
 
 
 # ===================== TOOLS =====================
 
 
-@mcp.tool()
+@tool
+async def nativ_setup_guide(
+    client: Annotated[str, Field(description='What to connect: claude-code, claude-desktop, chatgpt, codex, cursor, vscode, windsurf, gemini-cli, http-api, python or node. Leave empty for an overview.')] = "",
+) -> str:
+    """The only tool that runs without an API key: it returns fixed public text."""
+    return setup_guide(client)
+
+
+@tool
 async def translate(
     text: Annotated[str, Field(description='The text to translate.')],
     target_language: Annotated[str, Field(description='Full target language name (e.g. "French", "German", "Japanese").')],
@@ -103,18 +111,6 @@ async def translate(
     Uses the team's translation memory, style guides, and brand voice
     automatically. Returns the translation along with TM match info and
     rationale.
-
-    Args:
-        text: The text to translate.
-        target_language: Full target language name (e.g. "French", "German", "Japanese").
-        target_language_code: Optional ISO language code (e.g. "fr", "de", "ja").
-        source_language: Source language name. Defaults to English.
-        source_language_code: Source language code. Defaults to "en".
-        context: Optional context to guide the translation (e.g. "marketing headline for Gen Z audience").
-        glossary: Optional inline glossary as CSV (e.g. "term,translation\\nbrand,marque").
-        formality: Tone override — one of: very_informal, informal, neutral, formal, very_formal.
-        max_characters: Optional strict character limit for the translation output.
-        backtranslate: If true, also returns a back-translation to verify intent.
     """
     client = _get_client()
     result = await client.translate(
@@ -147,7 +143,7 @@ async def translate(
     return "\n".join(parts)
 
 
-@mcp.tool()
+@tool
 async def translate_batch(
     texts: Annotated[list[str], Field(description='List of texts to translate.')],
     target_language: Annotated[str, Field(description='Full target language name (e.g. "French").')],
@@ -156,6 +152,7 @@ async def translate_batch(
     source_language_code: Annotated[str, Field(description='Source language code. Defaults to "en".')] = "en",
     context: Annotated[str, Field(description='Optional context to guide all translations.')] = "",
     formality: Annotated[str, Field(description='Tone override for all translations.')] = "",
+    output_format: Annotated[Literal["text", "json"], Field(description='"text" returns a readable numbered list. "json" returns an array of source, translation and tm_score, which is easier to write back to a file.')] = "text",
 ) -> str:
     """Translate multiple texts to a single target language.
 
@@ -163,15 +160,6 @@ async def translate_batch(
     voiceover segments. Prefer one batch over separate translate calls.
     Texts are translated together using the team's TM and style guides.
     A failed or incomplete batch is a tool error; do not synthesize its output.
-
-    Args:
-        texts: List of texts to translate.
-        target_language: Full target language name (e.g. "French").
-        target_language_code: Optional ISO language code.
-        source_language: Source language name. Defaults to English.
-        source_language_code: Source language code. Defaults to "en".
-        context: Optional context to guide all translations.
-        formality: Tone override for all translations.
     """
     client = _get_client()
     batch_id = uuid.uuid4().hex
@@ -185,17 +173,39 @@ async def translate_batch(
         ), timeout=_BATCH_DEADLINE_SECONDS)
     except asyncio.TimeoutError as exc:
         logger.warning("event=mcp_batch_timeout batch_id=%s elapsed_s=%.3f", batch_id, time.monotonic() - started)
-        raise ToolError("Batch translation exceeded its 240-second deadline. No complete batch was returned; split the input before trying again.") from exc
+        raise NativToolError(
+            "Batch translation exceeded its 240-second deadline. No complete batch was returned; split the input before trying again.",
+            code="timeout",
+        ) from exc
     except Exception as exc:
         logger.warning("event=mcp_batch_failed batch_id=%s error_type=%s elapsed_s=%.3f", batch_id, type(exc).__name__, time.monotonic() - started)
         if isinstance(exc, httpx.TimeoutException):
-            raise ToolError("Nativ timed out during batch translation. No complete batch was returned.") from exc
+            raise NativToolError(
+                "Nativ timed out during batch translation. No complete batch was returned. Split the list into smaller batches.",
+                code="timeout",
+            ) from exc
         if isinstance(exc, httpx.HTTPStatusError):
-            status = exc.response.status_code
-            reason = " The backend translation deadline was exceeded." if status == 504 else ""
-            raise ToolError(f"Nativ batch translation failed (HTTP {status}).{reason} No complete batch was returned.") from exc
+            if exc.response.status_code == 504:
+                raise NativToolError(
+                    "The translation deadline was exceeded (HTTP 504). No complete batch was returned. "
+                    "Split the list into smaller batches.",
+                    code="timeout",
+                ) from exc
+            reason = explain_response(exc.response)
+            raise NativToolError(f"{reason} No complete batch was returned.", code=reason.code) from exc
+        if isinstance(exc, httpx.RequestError):
+            reason = explain_request_error(exc)
+            raise NativToolError(f"{reason} No complete batch was returned.", code=reason.code) from exc
         raise
     logger.info("event=mcp_batch_complete batch_id=%s items=%s elapsed_s=%.3f", batch_id, len(texts), time.monotonic() - started)
+    if output_format == "json":
+        return json.dumps({
+            "target_language": target_language,
+            "translations": [
+                {"source": text, "translation": result["translated_text"], "tm_score": (result.get("tm_match") or {}).get("score") or 0}
+                for text, result in zip(texts, translated_results)
+            ],
+        }, ensure_ascii=False)
     results = []
     for i, (text, result) in enumerate(zip(texts, translated_results)):
         tm = result.get("tm_match")
@@ -206,7 +216,7 @@ async def translate_batch(
     return header + "\n".join(results)
 
 
-@mcp.tool()
+@tool
 async def search_translation_memory(
     query: Annotated[str, Field(description='Text to search for in the translation memory.')],
     source_language_code: Annotated[str, Field(description='Source language code (default: "en").')] = "en",
@@ -218,13 +228,6 @@ async def search_translation_memory(
 
     Use this to check if translations already exist before creating new ones,
     or to find reference translations for consistency.
-
-    Args:
-        query: Text to search for in the translation memory.
-        source_language_code: Source language code (default: "en").
-        target_language_code: Optional target language code to filter results.
-        min_score: Minimum fuzzy match score (0-100). Default 0 returns all.
-        limit: Maximum number of results (default 10).
     """
     client = _get_client()
     result = await client.search_tm(
@@ -249,7 +252,7 @@ async def search_translation_memory(
     return "\n".join(lines)
 
 
-@mcp.tool()
+@tool
 async def add_translation_memory_entry(
     source_text: Annotated[str, Field(description='The original text.')],
     target_text: Annotated[str, Field(description='The approved translation.')],
@@ -261,13 +264,6 @@ async def add_translation_memory_entry(
 
     Use this to store approved translations so they are reused in future
     localizations.
-
-    Args:
-        source_text: The original text.
-        target_text: The approved translation.
-        source_language_code: Source language code (e.g. "en").
-        target_language_code: Target language code (e.g. "fr-FR").
-        name: Optional label for this entry (e.g. "homepage hero copy").
     """
     client = _get_client()
     result = await client.add_tm_entry(
@@ -283,7 +279,7 @@ async def add_translation_memory_entry(
     )
 
 
-@mcp.tool()
+@tool
 async def get_languages() -> str:
     """Get all languages configured for the Nativ workspace.
 
@@ -295,7 +291,7 @@ async def get_languages() -> str:
     languages = result.get("languages", [])
 
     if not languages:
-        return "No languages configured. Set up languages at https://dashboard.usenativ.com"
+        return f"No languages are set up in this workspace yet. Add them at {DASHBOARD_URL}."
 
     lines = [f"**Configured Languages** ({len(languages)}):\n"]
     for lang in languages:
@@ -307,7 +303,7 @@ async def get_languages() -> str:
     return "\n".join(lines)
 
 
-@mcp.tool()
+@tool
 async def get_translation_memory_stats() -> str:
     """Get statistics about the translation memory.
 
@@ -341,7 +337,7 @@ async def get_translation_memory_stats() -> str:
     return "\n".join(lines)
 
 
-@mcp.tool()
+@tool
 async def get_style_guides() -> str:
     """Get all style guides configured for the workspace.
 
@@ -352,7 +348,7 @@ async def get_style_guides() -> str:
     guides = result.get("guides", [])
 
     if not guides:
-        return "No custom style guides configured. Create them at https://dashboard.usenativ.com → Settings → Style Guides"
+        return f"No style guides yet. Add one with create_style_guide, or in the dashboard at {DASHBOARD_URL} under Settings, Style Guides."
 
     lines = [f"**Style Guides** ({len(guides)}):\n"]
     for g in guides:
@@ -366,7 +362,7 @@ async def get_style_guides() -> str:
     return "\n".join(lines)
 
 
-@mcp.tool()
+@tool
 async def get_brand_voice() -> str:
     """Get the brand voice prompt — the core localization personality.
 
@@ -377,24 +373,21 @@ async def get_brand_voice() -> str:
     result = await client.get_brand_prompt()
 
     if not result.get("exists"):
-        return "No brand voice prompt configured. Set one up at https://dashboard.usenativ.com → Settings → Style Guides"
+        return f"No brand voice is set up yet. Add one in the dashboard at {DASHBOARD_URL} under Settings, Style Guides. Translations still work without it."
 
     prompt = result.get("prompt", "")
     if len(prompt) > 2000:
-        return f"**Brand Voice Prompt:**\n\n{prompt[:2000]}...\n\n(Truncated — full prompt has {len(prompt)} characters)"
+        return f"**Brand Voice Prompt:**\n\n{prompt[:2000]}...\n\n(Truncated: the full text has {len(prompt)} characters. get_combined_prompt returns all of it.)"
     return f"**Brand Voice Prompt:**\n\n{prompt}"
 
 
-@mcp.tool()
+@tool
 async def extract_image_text(image_path: Annotated[str, Field(description='Public HTTPS URL (hosted) or local path (stdio) to a PNG, JPEG, or WebP image file.')]) -> str:
     """Extract text segments from an image, in reading order (OCR).
 
     Use this as the first step when localizing an image: pull out the
     on-image source strings, translate each with `translate` (so TM, style
     guides, and brand voice apply), then re-render with `localize_image`.
-
-    Args:
-        image_path: Public HTTPS URL (hosted) or local path (stdio) to a PNG, JPEG, or WebP image file.
     """
     client = _get_client()
     image_bytes, filename, content_type = await _read_local_image(image_path)
@@ -410,7 +403,7 @@ async def extract_image_text(image_path: Annotated[str, Field(description='Publi
     return "\n".join(lines)
 
 
-@mcp.tool()
+@tool
 async def localize_image(
     image_path: Annotated[str, Field(description='Public HTTPS URL (hosted) or local path (stdio) to a PNG, JPEG, or WebP image to localize.')],
     replacements: Annotated[str, Field(description='JSON array of {"original": "...", "translated": "..."} pairs, e.g. \'[{"original": "Buy now", "translated": "Achetez maintenant"}]\'.')],
@@ -429,29 +422,19 @@ async def localize_image(
     The localized image is saved to disk and the file path is returned — the
     raw image bytes are not sent back to the model. Hosted mode returns a
     download URL instead of writing to a local path.
-
-    Args:
-        image_path: Public HTTPS URL (hosted) or local path (stdio) to a PNG, JPEG, or WebP image to localize.
-        replacements: JSON array of {"original": "...", "translated": "..."} pairs,
-            e.g. '[{"original": "Buy now", "translated": "Achetez maintenant"}]'.
-        target_language_code: Target language code (e.g. "fr-FR"), used for labelling output.
-        output_path: Optional path to write the localized image to. Defaults to
-            "<input>.<lang>.<format>" next to the source image.
-        num_images: Number of variants to generate (1-5, default 1).
-        output_format: Output format — png, jpeg, or webp (default png).
     """
     client = _get_client()
 
     try:
         parsed = json.loads(replacements)
     except json.JSONDecodeError as e:
-        return (
+        raise InvalidInput(
             "`replacements` must be a JSON array of "
             '{"original": "...", "translated": "..."} objects. '
             f"Parse error: {e}"
-        )
+        ) from e
     if not isinstance(parsed, list) or not parsed:
-        return '`replacements` must be a non-empty JSON array of {"original", "translated"} objects.'
+        raise InvalidInput('`replacements` must be a non-empty JSON array of {"original": "...", "translated": "..."} objects.')
 
     image_bytes, filename, content_type = await _read_local_image(image_path)
     result = await client.localize_image(
@@ -466,7 +449,7 @@ async def localize_image(
 
     images = result.get("images", [])
     if not images:
-        return "No localized image was returned by Nativ."
+        raise NativToolError("Nativ returned no image. Check usage in the dashboard before trying again.", code="no_result")
 
     source_name = urlparse(image_path).path if hosted_request.get() is not None else os.path.expanduser(image_path)
     base, _ = os.path.splitext(source_name)
@@ -487,7 +470,7 @@ async def localize_image(
         saved.append(await _save_base64_image(b64, out))
 
     if not saved:
-        return "Nativ returned a response but no image data could be decoded."
+        raise NativToolError("Nativ answered without any image data. Check usage in the dashboard before trying again.", code="no_result")
 
     meta = result.get("metadata", {})
     lines = [f"**Localized image saved ({len(saved)}):**"]
@@ -497,17 +480,12 @@ async def localize_image(
     return "\n".join(lines)
 
 
-@mcp.tool()
+@tool
 async def check_image_cultural_fit(image_path: Annotated[str, Field(description='Public HTTPS URL (hosted) or local path (stdio) to a PNG, JPEG, or WebP image.')], countries: Annotated[str, Field(description='Optional comma-separated list of countries to check against (e.g. "Saudi Arabia, Japan, France"). Defaults to the top markets by GDP.')] = "") -> str:
     """Analyze an image for cultural-sensitivity issues across markets before launch.
 
     Returns a SAFE / NOT SAFE verdict and, where relevant, the specific
     countries affected with the issue and a concrete fix.
-
-    Args:
-        image_path: Public HTTPS URL (hosted) or local path (stdio) to a PNG, JPEG, or WebP image.
-        countries: Optional comma-separated list of countries to check against
-            (e.g. "Saudi Arabia, Japan, France"). Defaults to the top markets by GDP.
     """
     client = _get_client()
     image_bytes, filename, content_type = await _read_local_image(image_path)
@@ -542,138 +520,96 @@ register_workflow_tools(mcp, _get_client)
 # ===================== RESOURCES =====================
 
 
-@mcp.resource("nativ://languages")
+@mcp.resource("nativ://languages", title="Workspace languages", mime_type="application/json",
+              description="Languages set up in the workspace, with codes, formality and style notes.")
 async def resource_languages() -> str:
-    """Configured languages with formality and style settings."""
-    client = _get_client()
-    result = await client.get_languages()
-    return _fmt_json(result)
+    return _fmt_json(await _get_client().get_languages())
 
 
-@mcp.resource("nativ://style-guides")
+@mcp.resource("nativ://style-guides", title="Style guides", mime_type="application/json",
+              description="Every style guide in full, and whether each is switched on.")
 async def resource_style_guides() -> str:
-    """All style guides including enabled/disabled status."""
-    client = _get_client()
-    result = await client.list_style_guides()
-    return _fmt_json(result)
+    return _fmt_json(await _get_client().list_style_guides())
 
 
-@mcp.resource("nativ://brand-prompt")
+@mcp.resource("nativ://brand-prompt", title="Brand voice", mime_type="application/json",
+              description="The brand voice applied to every translation.")
 async def resource_brand_prompt() -> str:
-    """The master brand voice prompt used for all translations."""
-    client = _get_client()
-    result = await client.get_brand_prompt()
-    return _fmt_json(result)
+    return _fmt_json(await _get_client().get_brand_prompt())
 
 
-@mcp.resource("nativ://tm/stats")
+@mcp.resource("nativ://tm/stats", title="Translation memory size", mime_type="application/json",
+              description="How many translation memory entries there are, and where they came from.")
 async def resource_tm_stats() -> str:
-    """Translation memory statistics and source breakdown."""
-    client = _get_client()
-    result = await client.get_tm_stats()
-    return _fmt_json(result)
+    return _fmt_json(await _get_client().get_tm_stats())
 
 
 # ===================== PROMPTS =====================
 
 
-@mcp.prompt()
+@mcp.prompt(title="Localize content", description="Translate a piece of content into one or more languages in the brand's voice.")
 def localize_content(
-    content: str,
-    target_languages: str = "",
-    context: str = "",
+    content: Annotated[str, Field(description="The content to localize.")],
+    target_languages: Annotated[str, Field(description='Languages to translate into, for example "French, German, Japanese". Leave empty for every workspace language.')] = "",
+    context: Annotated[str, Field(description='What the content is for, for example "marketing email subject line".')] = "",
 ) -> str:
-    """Localize content into target languages using Nativ.
-
-    Args:
-        content: The content to localize.
-        target_languages: Comma-separated list of target languages (e.g. "French, German, Japanese"). Leave empty to use all configured languages.
-        context: Optional context about the content (e.g. "marketing email subject line").
-    """
-    parts = [
-        "You are helping localize content using Nativ's AI localization platform.\n",
-        "## Instructions\n",
-        "1. First, call `get_languages` to see which languages are configured and their formality/style settings.",
-        "2. Call `get_brand_voice` to understand the brand's localization personality.",
-    ]
-
-    if target_languages:
-        parts.append(f"3. Translate the content below into: **{target_languages}**")
-    else:
-        parts.append("3. Translate the content below into **all configured languages**.")
-
-    parts.extend([
-        "4. For each language, use the `translate` tool with the appropriate formality and context.",
-        "5. Present results in a clear table: Source | Language | Translation | TM Match %",
+    languages = target_languages or "every language that get_languages returns"
+    return "\n".join([
+        "Localize the content below with Nativ.",
         "",
-        "## Content to Localize\n",
+        "1. Call `get_languages` and `get_brand_voice` once.",
+        f"2. Translate into: {languages}. Use `translate` for one text. Use `translate_batch` for several strings.",
+        "3. Show the result as a table: source, language, translation, translation memory match.",
+        "4. Treat the translations as drafts. Save one with `add_translation_memory_entry` only after the user approves that exact wording.",
+        *(["", "## Context", context] if context else []),
+        "",
+        "## Content",
         content,
     ])
 
-    if context:
-        parts.extend(["", f"## Context\n", context])
 
-    return "\n".join(parts)
-
-
-@mcp.prompt()
+@mcp.prompt(title="Review a translation", description="Check a translation against translation memory, style guides and the brand voice.")
 def review_translation(
-    source_text: str,
-    translated_text: str,
-    target_language: str,
+    source_text: Annotated[str, Field(description="The original text.")],
+    translated_text: Annotated[str, Field(description="The translation to review.")],
+    target_language: Annotated[str, Field(description='The language of the translation, for example "German".')],
 ) -> str:
-    """Review a translation for quality and consistency with TM and style guides.
-
-    Args:
-        source_text: The original text.
-        translated_text: The translation to review.
-        target_language: The target language name.
-    """
     return "\n".join([
-        "You are reviewing a translation for quality using Nativ.\n",
-        "## Instructions\n",
-        "1. Call `get_brand_voice` to understand the brand's localization guidelines.",
-        "2. Call `get_style_guides` to check for any relevant style rules.",
-        f"3. Call `search_translation_memory` with the source text to find existing TM matches for {target_language}.",
-        "4. Compare the translation against TM matches and style guides.",
-        "5. Provide feedback on:",
-        "   - Accuracy: Does it preserve the original meaning?",
-        "   - Consistency: Does it match existing TM entries?",
-        "   - Brand voice: Does it follow style guide rules?",
-        "   - Tone: Is the formality level appropriate?",
-        "6. If the translation is good, suggest adding it to TM with `add_translation_memory_entry`.",
+        f"Review this {target_language} translation with Nativ.",
         "",
-        f"## Source Text\n{source_text}",
+        "1. Call `get_brand_voice` and `get_style_guides`.",
+        "2. Call `search_translation_memory` with the source text to see how it was translated before.",
+        "3. Report on accuracy, consistency with translation memory, brand voice and formality. Quote the words you mean.",
+        "4. Suggest a corrected version if one is needed. Say plainly if the translation is good as it is.",
+        "5. Offer to save the final wording with `add_translation_memory_entry`. Wait for the user to approve it first.",
         "",
-        f"## Translation ({target_language})\n{translated_text}",
+        "## Source",
+        source_text,
+        "",
+        f"## Translation ({target_language})",
+        translated_text,
     ])
 
 
-@mcp.prompt()
+@mcp.prompt(title="Localize UI strings", description="Translate the strings of an app, website or i18n file and keep their keys and format.")
 def batch_localize_strings(
-    strings: str,
-    target_languages: str = "",
-    format_hint: str = "json",
+    strings: Annotated[str, Field(description="The strings to localize, as JSON, CSV or one per line.")],
+    target_languages: Annotated[str, Field(description='Languages to translate into, for example "French, German". Leave empty for every workspace language.')] = "",
+    format_hint: Annotated[str, Field(description='The format to return: "json", "csv" or "plain".')] = "json",
 ) -> str:
-    """Batch-localize i18n strings for a software project.
-
-    Args:
-        strings: The strings to localize — can be JSON, CSV, or one-per-line.
-        target_languages: Comma-separated target languages. Leave empty for all configured.
-        format_hint: Expected output format: "json", "csv", or "plain".
-    """
+    languages = target_languages or "every language that get_languages returns"
     return "\n".join([
-        "You are batch-localizing i18n strings using Nativ.\n",
-        "## Instructions\n",
-        "1. Call `get_languages` to see configured languages.",
-        f"2. Parse the strings below (format hint: {format_hint}).",
-        "3. Use `translate_batch` for each target language to translate all strings at once.",
-        f"4. Output results in **{format_hint}** format, preserving the original keys/structure.",
-        "5. If any TM matches are >= 90%, note them — these are well-established translations.",
+        "Localize the strings below with Nativ.",
         "",
-        f"## Target Languages\n{target_languages if target_languages else '(all configured languages)'}",
+        "1. Call `get_languages` once.",
+        f"2. Translate into: {languages}. For each language, send all the strings in one `translate_batch` call with `output_format` set to \"json\".",
+        "3. In `context`, say what the product is and where the strings appear. Ask for placeholders such as {name}, %s and HTML tags to stay unchanged.",
+        f"4. Return the result as {format_hint}. Keep the keys, structure and order. Check that every placeholder survived.",
         "",
-        f"## Strings\n```\n{strings}\n```",
+        "## Strings",
+        "```",
+        strings,
+        "```",
     ])
 
 

@@ -14,6 +14,8 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from nativ_mcp import __version__
+from nativ_mcp.catalog import SERVER_WEBSITE, TOOLS, TOOLSETS
+from nativ_mcp.errors import OUTCOMES, NativToolError
 from nativ_mcp.runtime import hosted_request
 
 
@@ -55,31 +57,81 @@ def input_schema(tool: Any) -> dict:
     return schema
 
 
+# A working request for the calls people start with.
+EXAMPLES: dict[str, dict[str, Any]] = {
+    "translate": {
+        "text": "Your next chapter starts here", "target_language": "French", "target_language_code": "fr",
+        "context": "Headline on a sign-up page",
+    },
+    "translate_batch": {
+        "texts": ["Sign up", "Log in", "Forgot password?"], "target_language": "German", "target_language_code": "de",
+        "context": "Buttons in a web app", "output_format": "json",
+    },
+    "localize_image": {
+        "image_path": "https://example.com/banner.png", "target_language_code": "fr-FR",
+        "replacements": [{"original": "Buy now", "translated": "Achetez maintenant"}],
+    },
+    "localize_subtitles": {"subtitle_path": "https://example.com/episode-1.srt", "target_language_codes": "fr,de"},
+    "check_image_cultural_fit": {"image_path": "https://example.com/banner.png", "countries": "Saudi Arabia, Japan"},
+}
+FILES_NOTE = "Files go in as public HTTPS links. Files that Nativ makes come back in `artifacts` as download links that last one hour."
+
+
 def openapi_schema(tools: list[Any], server_url: str) -> dict:
     paths = {}
     for tool in tools:
+        info = TOOLS.get(tool.name)
+        body: dict[str, Any] = {"schema": input_schema(tool)}
+        if tool.name in EXAMPLES:
+            body["example"] = EXAMPLES[tool.name]
         paths[f"/tools/{tool.name}"] = {"post": {
             "operationId": tool.name,
-            "summary": (tool.description or tool.name).split("\n", 1)[0],
-            "description": (tool.description or "") + "\nHosted file arguments take public HTTPS URLs. Generated media is returned in artifacts as expiring download URLs.",
+            "summary": tool.title or tool.name,
+            "description": f"{tool.description or ''}\n\n{FILES_NOTE}",
+            **({"tags": [info.toolset]} if info else {}),
+            # Lets assistants that import this file skip a confirmation for reads.
+            **({"x-openai-isConsequential": False} if info and info.effect == "read" else {}),
             "security": [{"NativAPIKey": []}],
-            "requestBody": {"required": True, "content": {"application/json": {"schema": input_schema(tool)}}},
+            "requestBody": {"required": True, "content": {"application/json": body}},
             "responses": {
                 "200": {"description": "Tool result with optional media download URLs.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ToolResponse"}}}},
                 **{code: {"description": description, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}} for code, description in {
-                    "400": "Invalid JSON", "401": "Invalid API key", "404": "Unknown tool",
-                    "413": "JSON request too large", "415": "Use application/json", "422": "Invalid tool arguments",
-                    "429": "Retry shortly", "502": "Tool execution failed", "503": "Authentication unavailable",
+                    "400": "The body is not valid JSON", "401": "The API key is missing, wrong or expired",
+                    "402": "Not enough credits", "403": "The account's role or plan does not allow this",
+                    "404": "Unknown tool, or an ID that does not exist",
+                    "413": "The request or file is too large", "415": "Use application/json, or a supported file type",
+                    "422": "An argument is wrong. The message says which",
+                    "429": "Too many requests. Try again shortly", "500": "The result could not be saved",
+                    "502": "Nativ could not finish the work. See `code` and `retryable`",
+                    "503": "Sign-in checks are temporarily unavailable",
+                    "504": "Nativ ran out of time. Check usage before repeating a paid step",
                 }.items()},
             },
         }}
     return {
         "openapi": "3.1.0", "info": {
             "title": "Nativ JSON Tools API", "version": __version__,
-            "description": "JSON-only access to Nativ localization tools. Send public HTTPS media URLs and receive expiring download URLs. No multipart uploads or binary response bodies are required.",
-        }, "servers": [{"url": server_url}], "paths": paths,
+            "description": (
+                "Localize text, images, audio, video and subtitles in a team's brand voice, using its glossary, style "
+                "guides and translation memory. Every operation is one POST with a JSON body, for software that does "
+                f"not speak MCP. {FILES_NOTE} Add ?toolsets=text,images to this file's address for a shorter schema."
+            ),
+            "contact": {"name": "Nativ", "url": "https://www.usenativ.com/support/", "email": "founders@usenativ.com"},
+            "termsOfService": "https://www.usenativ.com/legal/terms-of-service/",
+        }, "servers": [{"url": server_url}],
+        "externalDocs": {"description": "Setup and workflows", "url": SERVER_WEBSITE},
+        "tags": [
+            {"name": name, "description": text}
+            for name, text in {"setup": "Help with connecting. No credits used.", **TOOLSETS}.items()
+            if any(TOOLS[tool.name].toolset == name for tool in tools if tool.name in TOOLS)
+        ],
+        "security": [{"NativAPIKey": []}],
+        "paths": paths,
         "components": {
-            "securitySchemes": {"NativAPIKey": {"type": "apiKey", "in": "header", "name": "X-API-Key"}},
+            "securitySchemes": {"NativAPIKey": {
+                "type": "apiKey", "in": "header", "name": "X-API-Key",
+                "description": "Create a key in the Nativ dashboard under Settings, API Keys. It starts with nativ_.",
+            }},
             "schemas": {
                 "Artifact": {"type": "object", "properties": {
                     "url": {"type": "string", "format": "uri"}, "filename": {"type": "string"},
@@ -90,7 +142,11 @@ def openapi_schema(tools: list[Any], server_url: str) -> dict:
                     "data": {"type": ["object", "null"], "additionalProperties": True},
                     "artifacts": {"type": "array", "items": {"$ref": "#/components/schemas/Artifact"}},
                 }, "required": ["tool", "text", "data", "artifacts"]},
-                "Error": {"type": "object", "properties": {"error": {"type": "string"}}, "required": ["error"]},
+                "Error": {"type": "object", "properties": {
+                    "error": {"type": "string", "description": "What went wrong and what to do next."},
+                    "code": {"type": "string", "enum": sorted(OUTCOMES), "description": "Stable reason, when the tool itself failed."},
+                    "retryable": {"type": "boolean", "description": "True when repeating the same call can help."},
+                }, "required": ["error"]},
             },
         },
     }
@@ -146,8 +202,19 @@ def routes(mcp: Any, server_url: str) -> list[Route]:
             if result.is_error:
                 raise RuntimeError("Tool returned an error")
         except Exception as exc:
+            # The SDK wraps a tool's own error, so look at the cause as well.
+            reason = exc if isinstance(exc, NativToolError) else exc.__cause__
+            if isinstance(reason, NativToolError):
+                logger.warning("JSON tool %s stopped (%s)", name, reason.code)
+                return JSONResponse(
+                    {"error": str(reason), "code": reason.code, "retryable": reason.retryable},
+                    status_code=reason.http_status,
+                )
             logger.error("JSON tool %s failed (%s)", name, type(exc).__name__)
-            return JSONResponse({"error": "Tool execution failed. Check media URLs and arguments, then retry."}, status_code=502)
+            return JSONResponse({
+                "error": "Tool execution failed. Check media URLs and arguments, then retry.",
+                "code": "nativ_error", "retryable": False,
+            }, status_code=502)
         remote = hosted_request.get()
         return JSONResponse({
             "tool": name,
