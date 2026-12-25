@@ -19,25 +19,27 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
+from nativ_mcp.errors import InvalidInput, NativToolError
 from nativ_mcp.files import read_file, save_base64, save_bytes
+from nativ_mcp.registration import tool_registrar
 
 
 def _id(value: str) -> str:
     if not value.strip():
-        raise ValueError("Provide a non-empty resource ID.")
+        raise InvalidInput("Provide a non-empty resource ID.")
     return quote(value, safe="")
 
 
 def _changes(**values: Any) -> dict:
     body = {key: value for key, value in values.items() if value is not None}
     if not body:
-        raise ValueError("Provide at least one field to update.")
+        raise InvalidInput("Provide at least one field to update.")
     return body
 
 
 def _ownership(confirmed: bool) -> None:
     if not confirmed:
-        raise ValueError(
+        raise InvalidInput(
             "Confirm you own this voice or have the speaker's permission to clone it."
         )
 
@@ -46,11 +48,11 @@ def _ranges(ranges: list[dict[str, int]] | None) -> None:
     if ranges is None:
         return
     if not 1 <= len(ranges) <= 500:
-        raise ValueError("Provide between 1 and 500 speech ranges.")
+        raise InvalidInput("Provide between 1 and 500 speech ranges.")
     for item in ranges:
         start, end = item.get("start_ms"), item.get("end_ms")
         if type(start) is not int or type(end) is not int or start < 0 or end <= start:
-            raise ValueError(
+            raise InvalidInput(
                 "Each speech range needs integer start_ms >= 0 and end_ms > start_ms."
             )
 
@@ -62,7 +64,7 @@ def _dialogue_targets(values: list[dict[str, str]]) -> list[dict[str, str]]:
         code = target.get("language_code", "")
         language = target.get("language", "").strip()
         if not language or not re.fullmatch(r"[A-Za-z0-9_-]{2,10}", code) or code.lower() in seen:
-            raise ValueError("Provide a name and unique configured code for each target language.")
+            raise InvalidInput("Provide a name and unique configured code for each target language.")
         seen.add(code.lower())
         targets.append({"language": language, "language_code": code})
     return targets
@@ -88,9 +90,15 @@ def _dialogue_render_request(target, draft, source, turns, voices, source_settin
 
 async def _read_dialogue_state(path: str) -> dict[str, Any]:
     data, _, _ = await read_file(path)
-    state = json.loads(data)
+    try:
+        state = json.loads(data)
+    except (ValueError, UnicodeDecodeError):
+        state = None
     if not isinstance(state, dict):
-        raise ValueError("Provide a saved dialogue state JSON file.")
+        raise InvalidInput(
+            "That is not a saved dubbing file. Use the job or review file that localize_video_dialogue, "
+            "review_video_dialogue or rerun_video_dialogue returned."
+        )
     return state
 
 
@@ -102,7 +110,7 @@ async def _save_dialogue_render(result: dict[str, Any], request: dict[str, Any],
     video_base64 = result.get("video_base64")
     video_url = result.get("video_download_url") or result.get("video_url")
     if not result.get("audio_base64") or not (video_base64 or video_url):
-        raise RuntimeError("Dialogue synthesis did not return both audio and video.")
+        raise NativToolError("Nativ did not return both audio and video. Check usage in the dashboard before trying again.", code="no_result")
     output = {key: value for key, value in result.items() if key != "render_request" and not key.endswith("_base64")}
     output["audio_url_or_path"] = await save_base64(result["audio_base64"], path)
     output["video_url_or_path"] = (
@@ -120,7 +128,9 @@ async def _save_dialogue_render(result: dict[str, Any], request: dict[str, Any],
 
 
 def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
-    @mcp.tool()
+    tool = tool_registrar(mcp)
+
+    @tool
     async def clone_voice(
         reference_path: Annotated[str, Field(description='Reference speech file: local path in stdio or public HTTPS URL when hosted.')],
         consent_path: Annotated[str, Field(description='Spoken consent recording: local path in stdio or public HTTPS URL when hosted. Required for Google voice cloning.')],
@@ -149,7 +159,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             data={"language_code": language_code} if language_code else {},
         )
 
-    @mcp.tool()
+    @tool
     async def create_byo_voice(
         reference_path: Annotated[str, Field(description='Reference speech file: local path in stdio or public HTTPS URL when hosted.')],
         confirm_ownership: Annotated[bool, Field(description='True only after the user explicitly confirms ownership or the speaker’s permission to clone this voice.')] = False,
@@ -174,11 +184,11 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         _ownership(confirm_ownership)
         _ranges(clip_ranges)
         if not clip_reference and not consent_path:
-            raise ValueError(
+            raise InvalidInput(
                 "Google cloning requires consent_path; original-speech cloning uses clip_reference=true."
             )
         if clip_ranges is not None and not clip_reference:
-            raise ValueError("clip_ranges requires clip_reference=true.")
+            raise InvalidInput("clip_ranges requires clip_reference=true.")
         reference = await read_file(reference_path)
         files = {"reference": (reference[1], reference[0], reference[2])}
         if consent_path:
@@ -198,14 +208,14 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             "/audio/voices/byo", files=files, data=data
         )
 
-    @mcp.tool(annotations={"destructiveHint": True, "idempotentHint": True})
+    @tool
     async def delete_saved_voice(voice_id: Annotated[str, Field(description='Voice identifier returned by list_voices or voice creation; reuse the exact identifier.')]) -> dict[str, Any]:
         """Delete a saved cloned voice belonging to the caller, when explicitly requested."""
         return await get_client()._request(
             "DELETE", "/audio/voices/saved", params={"voice_id": voice_id}
         )
 
-    @mcp.tool()
+    @tool
     async def get_audio_capabilities() -> dict[str, Any]:
         """Get the caller's audio/video duration limits and long-form eligibility.
 
@@ -214,7 +224,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         """
         return await get_client()._request("GET", "/audio/capabilities")
 
-    @mcp.tool()
+    @tool
     async def transcribe_audio_detailed(
         file_path: Annotated[str, Field(description='Input file: local filesystem path in stdio, or an accessible public HTTPS URL on the hosted server.')],
         source_language_code: Annotated[str, Field(description='Source language code, for example "en"; empty omits the optional language hint/filter.')] = "",
@@ -232,7 +242,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         speaker_count accepts 0 for automatic detection or 1–8 speakers.
         """
         if not 0 <= speaker_count <= 8:
-            raise ValueError("speaker_count must be between 0 (automatic) and 8.")
+            raise InvalidInput("speaker_count must be between 0 (automatic) and 8.")
         file = await read_file(file_path)
         data = {
             "keep_background_music": str(keep_background_music).lower(),
@@ -248,7 +258,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             key: value for key, value in result.items() if not key.endswith("_base64")
         }
 
-    @mcp.tool()
+    @tool
     async def translate_dialogue(
         segments: Annotated[list[dict[str, Any]], Field(description='1–500 dialogue turns, each with id, text, target_language, target_language_code and optional start_ms, end_ms, speaker_id from detailed transcription.')],
         source_language: Annotated[str, Field(description='Source language name, for example "English".')] = "English",
@@ -265,7 +275,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         may target different languages. Does not synthesize speech.
         """
         if not 1 <= len(segments) <= 500:
-            raise ValueError("Provide between 1 and 500 dialogue segments.")
+            raise InvalidInput("Provide between 1 and 500 dialogue segments.")
         if any(
             not all(
                 segment.get(field)
@@ -273,7 +283,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             )
             for segment in segments
         ):
-            raise ValueError(
+            raise InvalidInput(
                 "Each turn needs id, text, target_language and target_language_code."
             )
         translation = {
@@ -298,7 +308,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             },
         )
 
-    @mcp.tool()
+    @tool
     async def synthesize_audio_advanced(
         language: Annotated[str, Field(description='Target language for this operation, for example "French".')],
         language_code: Annotated[str, Field(description='Language code, for example "en" or "fr". Leave empty to use the operation default.')],
@@ -327,7 +337,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         (stdio) or expiring download URLs (hosted); no inline media blobs.
         """
         if not segments or source_duration_ms < 0:
-            raise ValueError(
+            raise InvalidInput(
                 "Provide non-empty segments and a non-negative source_duration_ms."
             )
         body = dict(
@@ -357,7 +367,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         )
         result = await get_client().synthesize_audio(body)
         if not result.get("audio_base64"):
-            raise RuntimeError("Synthesis returned no audio.")
+            raise NativToolError("Nativ returned no audio. Check usage in the dashboard before trying again.", code="no_result")
         output = {
             key: value for key, value in result.items() if not key.endswith("_base64")
         }
@@ -373,7 +383,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             )
         return output
 
-    @mcp.tool()
+    @tool
     async def review_video_dialogue(
         review_state_path: Annotated[str, Field(description="Review state from a dialogue dub or rerun, as a local path or hosted artifact URL.")],
         output_path: Annotated[str, Field(description="Filename for updated review state with QC findings.")] = "video-qc.json",
@@ -387,7 +397,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         result["review_state_url_or_path"] = await _save_dialogue_state(state, output_path)
         return result
 
-    @mcp.tool()
+    @tool
     async def rerun_video_dialogue(
         review_state_path: Annotated[str, Field(description="Latest saved dialogue review state, as a local path or hosted artifact URL.")],
         selected_ids: Annotated[list[str], Field(min_length=1, max_length=200, description="Dialogue turn IDs to rerun from the latest draft or QC report.")],
@@ -417,7 +427,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             raise
         return await _save_dialogue_render(result, result["render_request"], output_path)
 
-    @mcp.tool()
+    @tool
     async def localize_video_dialogue(
         file_path: Annotated[str, Field(description="Source video local path, or public HTTPS URL when hosted.")],
         target_languages: Annotated[list[dict[str, str]], Field(min_length=1, description="Target languages from get_languages, each with language and language_code.")],
@@ -446,15 +456,15 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             capability = await client._request("GET", "/audio/video/workflow")
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code == 404:
-                raise ToolError("The connected backend does not support dialogue_v1.") from exc
+                raise NativToolError("Dubbing several speakers is not available on this Nativ server yet.", code="unavailable") from exc
             raise
         if capability.get("video_workflow") != "dialogue_v1":
-            raise ToolError("The connected backend does not support dialogue_v1.")
+            raise NativToolError("Dubbing several speakers is not available on this Nativ server yet.", code="unavailable")
 
         if job_state_path:
             job = await _read_dialogue_state(job_state_path)
             if job.get("video_workflow") != "dialogue_v1" or job.get("source_settings") != source_settings:
-                raise ValueError("Resume with the same video and source settings used to create this job.")
+                raise InvalidInput("Resume with the same video and source settings used to create this job.")
             output_prefix = job["output_prefix"]
         else:
             if output_prefix == "localized-video":
@@ -471,9 +481,9 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
                 "/audio/transcribe", files={"file": (file[1], file[0], file[2])}, data=form
             )
             if not source.get("video_id"):
-                raise ValueError("Dialogue dubbing requires a video upload.")
+                raise InvalidInput("Dubbing several speakers needs a video file. For audio, use transcribe_audio_detailed and synthesize_audio_advanced.")
             if keep_background_music and not source.get("stem_id"):
-                raise ValueError("Background separation did not complete. Retry source preparation.")
+                raise NativToolError("Separating the background music did not finish. Try again, or set keep_background_music to false.", code="unavailable")
             prepared = await client._request(
                 "POST", "/audio/video/prepare",
                 json_body={"segments": source["segments"], "source_duration_ms": source["duration_ms"]},
@@ -488,11 +498,11 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         turns = job["segments"]
         speaker_ids = list(dict.fromkeys(turn["speaker_id"] for turn in turns))
         if len(speaker_ids) < 2:
-            raise ValueError("One speaker detected. Use the narration tools for a single speaker.")
+            raise InvalidInput("Only one speaker was found. Use translate_dialogue and synthesize_audio_advanced for a single speaker.")
         voices = job["speaker_voices"]
         for speaker, voice in (speaker_voices or {}).items():
             if speaker in voices and voices[speaker] != voice:
-                raise ValueError("Voice selections changed. Start a new job to change an assigned voice.")
+                raise InvalidInput("Voice selections changed. Start a new job to change an assigned voice.")
         voices.update(speaker_voices or {})
         state_path = await _save_dialogue_state(job, output_prefix + ".job.json")
         missing = [speaker for speaker in speaker_ids if not voices.get(speaker)]
@@ -552,7 +562,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         return dict(status="complete" if complete else "needs_attention", video_workflow="dialogue_v1",
                     languages=results, job_state_url_or_path=state_path)
 
-    @mcp.tool()
+    @tool
     async def upload_subtitle(
         file_path: Annotated[str, Field(description='Input file: local filesystem path in stdio, or an accessible public HTTPS URL on the hosted server.')],
         auto_localize: Annotated[bool, Field(description='True also requests billed subtitle localization; requires target_languages.')] = False,
@@ -568,7 +578,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         Use localize_subtitles for the existing in-memory workflow instead.
         """
         if auto_localize and not target_languages:
-            raise ValueError("auto_localize requires target_languages.")
+            raise InvalidInput("auto_localize requires target_languages.")
         file = await read_file(file_path)
         params = {
             "auto_localize": auto_localize,
@@ -583,12 +593,12 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             params=params,
         )
 
-    @mcp.tool()
+    @tool
     async def list_subtitles() -> dict[str, Any]:
         """List the caller's saved subtitle sources, localized files, and storage paths."""
         return await get_client()._request("GET", "/subtitle/list")
 
-    @mcp.tool()
+    @tool
     async def localize_subtitle_file(
         storage_path: Annotated[str, Field(description='Exact saved subtitle storage key returned by upload_subtitle or list_subtitles; not a local path or HTTPS URL.')],
         target_languages: Annotated[list[str], Field(description='Target language codes for subtitle localization, for example ["fr", "ja"].')],
@@ -602,7 +612,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         For SRT, use upload_subtitle(auto_localize=true) or localize_subtitles.
         """
         if not storage_path or not target_languages:
-            raise ValueError("Provide storage_path and at least one target language.")
+            raise InvalidInput("Provide storage_path and at least one target language.")
         return await get_client()._request(
             "POST",
             "/subtitle/localize",
@@ -614,28 +624,28 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             },
         )
 
-    @mcp.tool()
+    @tool
     async def get_subtitle_download_url(storage_path: Annotated[str, Field(description='Exact saved subtitle storage key returned by upload_subtitle or list_subtitles; not a local path or HTTPS URL.')]) -> dict[str, Any]:
         """Get an expiring download URL for a saved subtitle's storage path."""
         return await get_client()._request(
             "GET", "/subtitle/download-url", params={"file_path": storage_path}
         )
 
-    @mcp.tool(annotations={"destructiveHint": True, "idempotentHint": True})
+    @tool
     async def delete_subtitle(storage_path: Annotated[str, Field(description='Exact saved subtitle storage key returned by upload_subtitle or list_subtitles; not a local path or HTTPS URL.')]) -> dict[str, Any]:
         """Delete a saved subtitle belonging to the caller, when explicitly requested."""
         return await get_client()._request(
             "DELETE", "/subtitle/delete", params={"file_path": storage_path}
         )
 
-    @mcp.tool()
+    @tool
     async def get_subtitle_review(storage_path: Annotated[str, Field(description='Exact saved subtitle storage key returned by upload_subtitle or list_subtitles; not a local path or HTTPS URL.')]) -> dict[str, Any]:
         """Get saved subtitle QC rows, translations, rationales, and approval status."""
         return await get_client()._request(
             "GET", "/subtitle/qc/preview", params={"file_path": storage_path}
         )
 
-    @mcp.tool()
+    @tool
     async def update_subtitle_review(
         storage_path: Annotated[str, Field(description='Exact saved subtitle storage key returned by upload_subtitle or list_subtitles; not a local path or HTTPS URL.')], updates: Annotated[list[dict[str, Any]], Field(description='Review edits with row_index from get_subtitle_review and translation, approved and/or rationale fields.')]
     ) -> dict[str, Any]:
@@ -645,14 +655,14 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         export_subtitle(regenerate=true) after editing to apply the changes.
         """
         if not updates:
-            raise ValueError("Provide at least one review update.")
+            raise InvalidInput("Provide at least one review update.")
         return await get_client()._request(
             "POST",
             "/subtitle/qc/update-translations",
             json_body={"file_path": storage_path, "updates": updates},
         )
 
-    @mcp.tool()
+    @tool
     async def export_subtitle(
         storage_path: Annotated[str, Field(description='Exact saved subtitle storage key returned by upload_subtitle or list_subtitles; not a local path or HTTPS URL.')],
         output_path: Annotated[str, Field(description='Output filename/path in stdio, or filename for the temporary hosted download. Use the matching file extension.')],
@@ -677,7 +687,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             "mime_type": mime,
         }
 
-    @mcp.tool()
+    @tool
     async def list_translation_memory_entries(
         source_language_code: Annotated[str, Field(description='Source language code, for example "en"; empty omits the optional language hint/filter.')] = "",
         target_language_code: Annotated[str, Field(description='Target language code, for example "fr" or "ja".')] = "",
@@ -689,7 +699,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
     ) -> dict[str, Any]:
         """List and paginate translation memory entries, including IDs for editing."""
         if not 1 <= limit <= 1000 or offset < 0:
-            raise ValueError("Use limit 1–1000 and offset >= 0.")
+            raise InvalidInput("Use limit 1–1000 and offset >= 0.")
         params = {"limit": limit, "offset": offset, "enabled_only": enabled_only}
         params.update(
             {
@@ -705,7 +715,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         )
         return await get_client()._request("GET", "/master-tm/entries", params=params)
 
-    @mcp.tool()
+    @tool
     async def update_translation_memory_entry(
         entry_id: Annotated[str, Field(description='Exact translation-memory entry ID returned by list_translation_memory_entries.')],
         target_text: Annotated[str | None, Field(description='Translated wording for the memory entry; omit/null on updates to leave it unchanged.')] = None,
@@ -718,14 +728,14 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             json_body=_changes(target_text=target_text, enabled=enabled),
         )
 
-    @mcp.tool(annotations={"destructiveHint": True, "idempotentHint": True})
+    @tool
     async def delete_translation_memory_entry(entry_id: Annotated[str, Field(description='Exact translation-memory entry ID returned by list_translation_memory_entries.')]) -> dict[str, Any]:
         """Delete a translation memory entry, when explicitly requested."""
         return await get_client()._request(
             "DELETE", "/master-tm/entries/{entry_id}".format(entry_id=_id(entry_id))
         )
 
-    @mcp.tool(annotations={"readOnlyHint": True})
+    @tool
     async def list_language_settings() -> dict[str, Any]:
         """Get complete workspace language settings, including IDs for updates.
 
@@ -735,12 +745,12 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         """
         return await get_client().get_languages()
 
-    @mcp.tool()
+    @tool
     async def get_language_formality_options() -> dict[str, Any]:
         """List supported workspace language formality levels."""
         return await get_client()._request("GET", "/user/languages/formality-options")
 
-    @mcp.tool()
+    @tool
     async def update_language_formality(
         mapping_id: Annotated[int, Field(description='Exact workspace language mapping ID returned by list_language_settings.')],
         formality: Annotated[Literal[
@@ -758,7 +768,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             json_body={"formality": formality},
         )
 
-    @mcp.tool()
+    @tool
     async def update_language_custom_style(
         mapping_id: Annotated[int, Field(description='Exact workspace language mapping ID returned by list_language_settings.')], custom_style: Annotated[str | None, Field(description='Custom style instructions for this language mapping.')]
     ) -> dict[str, Any]:
@@ -772,7 +782,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             json_body={"custom_style": custom_style},
         )
 
-    @mcp.tool(annotations={"readOnlyHint": True})
+    @tool
     async def list_style_guides() -> dict[str, Any]:
         """Get full style-guide content, IDs, enabled state and ordering for editing.
 
@@ -781,12 +791,12 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         """
         return await get_client().list_style_guides()
 
-    @mcp.tool()
+    @tool
     async def get_combined_prompt() -> dict[str, Any]:
         """Get the workspace brand prompt combined with its enabled style guides."""
         return await get_client().get_combined_prompt()
 
-    @mcp.tool()
+    @tool
     async def create_style_guide(
         title: Annotated[str, Field(description='Style-guide title; omit/null on updates to leave it unchanged.')], content: Annotated[str, Field(description='Style-guide instructions; omit/null on updates to leave them unchanged.')], is_enabled: Annotated[bool, Field(description='Whether the style guide is enabled; omit/null on updates to leave it unchanged.')] = True
     ) -> dict[str, Any]:
@@ -797,7 +807,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             json_body={"title": title, "content": content, "is_enabled": is_enabled},
         )
 
-    @mcp.tool()
+    @tool
     async def update_style_guide(
         guide_id: Annotated[str, Field(description='Exact style-guide ID returned by list_style_guides.')],
         title: Annotated[str | None, Field(description='Style-guide title; omit/null on updates to leave it unchanged.')] = None,
@@ -811,14 +821,14 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             json_body=_changes(title=title, content=content, is_enabled=is_enabled),
         )
 
-    @mcp.tool(annotations={"destructiveHint": True, "idempotentHint": True})
+    @tool
     async def delete_style_guide(guide_id: Annotated[str, Field(description='Exact style-guide ID returned by list_style_guides.')]) -> dict[str, Any]:
         """Delete a workspace style guide, when explicitly requested."""
         return await get_client()._request(
             "DELETE", "/style-guide/{guide_id}".format(guide_id=_id(guide_id))
         )
 
-    @mcp.tool()
+    @tool
     async def upload_style_guide(file_path: Annotated[str, Field(description='Input file: local filesystem path in stdio, or an accessible public HTTPS URL on the hosted server.')], title: Annotated[str, Field(description='Style-guide title; omit/null on updates to leave it unchanged.')] = "") -> dict[str, Any]:
         """Create a workspace style guide from a .txt or .docx file.
 
@@ -831,16 +841,16 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
             params={"title": title} if title else {},
         )
 
-    @mcp.tool()
+    @tool
     async def reorder_style_guides(guide_ids: Annotated[list[str], Field(description='Non-empty ordered list of unique style-guide IDs from list_style_guides.')]) -> dict[str, Any]:
         """Save the order of workspace style guides using IDs from list_style_guides."""
         if not guide_ids or len(set(guide_ids)) != len(guide_ids):
-            raise ValueError("Provide a non-empty list of unique guide IDs.")
+            raise InvalidInput("Provide a non-empty list of unique guide IDs.")
         return await get_client()._request(
             "POST", "/style-guide/reorder", json_body={"guide_ids": guide_ids}
         )
 
-    @mcp.tool()
+    @tool
     async def submit_translation_feedback(
         source: Annotated[str | None, Field(description='Original text associated with this translation feedback.')] = None,
         result: Annotated[str | None, Field(description='Translated text associated with this feedback.')] = None,

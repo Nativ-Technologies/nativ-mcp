@@ -1,0 +1,22 @@
+{
+  "name": "nativ",
+  "version": "1.0.0",
+  "description": "Translate and localize text, app strings, images, video and subtitles in your team's brand voice with Nativ.",
+  "mcpServers": {
+    "nativ": {
+      "type": "http",
+      "url": "https://mcp.usenativ.com/mcp",
+      "headers": {
+        "X-API-Key": "${NATIV_API_KEY}"
+      }
+    }
+  },
+  "settings": [
+    {
+      "name": "Nativ API key",
+      "description": "Create one in the Nativ dashboard under Settings, API Keys. It starts with nativ_.",
+      "envVar": "NATIV_API_KEY",
+      "sensitive": true
+    }
+  ]
+}

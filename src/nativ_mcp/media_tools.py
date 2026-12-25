@@ -9,6 +9,8 @@ from typing import Annotated, Any
 from mcp.server import MCPServer
 from pydantic import Field
 
+from nativ_mcp.errors import InvalidInput
+from nativ_mcp.registration import tool_registrar
 from nativ_mcp.runtime import hosted_request
 
 
@@ -19,6 +21,8 @@ def register_media_tools(
     save_base64: Any,
     save_subtitle: Any,
 ) -> None:
+    tool = tool_registrar(mcp)
+
     def _omit_media(payload: dict[str, Any]) -> dict[str, Any]:
         skip = {
             "audio_base64",
@@ -31,7 +35,7 @@ def register_media_tools(
         }
         return {k: v for k, v in payload.items() if k not in skip}
 
-    @mcp.tool()
+    @tool
     async def transcribe_audio(
         file_path: Annotated[str, Field(description='Public HTTPS URL (hosted) or local path (stdio) to audio (mp3, wav, m4a, …) or video (mp4, mov, …).')],
         source_language_code: Annotated[str, Field(description='Optional source language hint (e.g. "en").')] = "",
@@ -42,11 +46,6 @@ def register_media_tools(
         Use the returned segments with `translate` (origin via text) then
         `synthesize_audio` to produce a dubbed track. Video uploads also
         return a video_id for muxing.
-
-        Args:
-            file_path: Public HTTPS URL (hosted) or local path (stdio) to audio (mp3, wav, m4a, …) or video (mp4, mov, …).
-            source_language_code: Optional source language hint (e.g. "en").
-            keep_background_music: If true, split a music bed for later remix.
         """
         client = get_client()
         data, filename, content_type = await read_local_file(file_path)
@@ -82,7 +81,7 @@ def register_media_tools(
                 lines.append(f"… {len(segments) - 80} more segments omitted")
         return "\n".join(lines)
 
-    @mcp.tool()
+    @tool
     async def parse_audio_script(file_path: Annotated[str, Field(description='Input file: local filesystem path in stdio, or an accessible public HTTPS URL on the hosted server.')]) -> str:
         """Parse a script file (.txt, .docx, .pdf, .srt, .itt) instead of STT."""
         client = get_client()
@@ -90,13 +89,9 @@ def register_media_tools(
         result = await client.parse_audio_script(data, filename, content_type)
         return json.dumps(_omit_media(result), indent=2, ensure_ascii=False)
 
-    @mcp.tool()
+    @tool
     async def list_voices(language_code: Annotated[str, Field(description='Optional filter (e.g. "fr", "ja-JP").')] = "") -> str:
-        """List TTS voices available for dubbing.
-
-        Args:
-            language_code: Optional filter (e.g. "fr", "ja-JP").
-        """
+        """List TTS voices available for dubbing."""
         client = get_client()
         result = await client.list_voices(language_code or None)
         voices = result.get("voices") or []
@@ -108,21 +103,14 @@ def register_media_tools(
             )
         return "\n".join(lines)
 
-    @mcp.tool()
+    @tool
     async def preview_voice(
         voice_id: Annotated[str, Field(description='Voice id from `list_voices`.')],
         output_path: Annotated[str, Field(description='Output filename hint (hosted) or WAV path (stdio).')] = "preview.wav",
         language_code: Annotated[str, Field(description='Optional locale.')] = "",
         text: Annotated[str, Field(description='Optional preview line (max 200 chars).')] = "",
     ) -> str:
-        """Generate a short TTS preview. Hosted mode returns a download URL.
-
-        Args:
-            voice_id: Voice id from `list_voices`.
-            output_path: Output filename hint (hosted) or WAV path (stdio).
-            language_code: Optional locale.
-            text: Optional preview line (max 200 chars).
-        """
+        """Generate a short TTS preview. Hosted mode returns a download URL."""
         client = get_client()
         result = await client.preview_voice(
             voice_id,
@@ -136,14 +124,14 @@ def register_media_tools(
             f"{result.get('mime_type')}, provider {result.get('provider')})"
         )
 
-    @mcp.tool()
+    @tool
     async def get_voice_consent_script(language_code: Annotated[str, Field(description='Language code, for example "en" or "fr". Leave empty to use the operation default.')] = "") -> str:
         """Get the spoken consent script required for voice cloning."""
         client = get_client()
         result = await client.get_voice_consent_script(language_code or None)
         return json.dumps(result, indent=2, ensure_ascii=False)
 
-    @mcp.tool()
+    @tool
     async def synthesize_audio(
         language: Annotated[str, Field(description='Target language name (e.g. "French").')],
         language_code: Annotated[str, Field(description='Target language code (e.g. "fr").')],
@@ -158,28 +146,13 @@ def register_media_tools(
         video_id: Annotated[str, Field(description='Optional id from transcribe/register to mux MP4.')] = "",
         video_output_path: Annotated[str, Field(description='Optional path for dubbed MP4 when video_id is set.')] = "",
     ) -> str:
-        """Generate billed localized TTS (and optional dubbed video). Hosted mode returns download URLs.
-
-        Args:
-            language: Target language name (e.g. "French").
-            language_code: Target language code (e.g. "fr").
-            voice_id: Voice id from `list_voices`.
-            segments: JSON array of {text, start_ms, end_ms, original?} objects.
-            output_path: Output filename hint (hosted) or WAV path (stdio).
-            keep_same_length: Stretch/compress speech to source timings.
-            keep_background_music: Mix transcribed music bed when stem_id is set.
-            stem_id: Optional bed stem from `transcribe_audio`.
-            source_duration_ms: Original duration.
-            source_transcript: Optional original transcript.
-            video_id: Optional id from transcribe/register to mux MP4.
-            video_output_path: Optional path for dubbed MP4 when video_id is set.
-        """
+        """Generate billed localized TTS (and optional dubbed video). Hosted mode returns download URLs."""
         try:
             parsed = json.loads(segments)
         except json.JSONDecodeError as exc:
-            return f"`segments` must be a JSON array. Parse error: {exc}"
+            raise InvalidInput(f"`segments` must be a JSON array. Parse error: {exc}") from exc
         if not isinstance(parsed, list) or not parsed:
-            return "`segments` must be a non-empty JSON array."
+            raise InvalidInput("`segments` must be a non-empty JSON array of objects with text, start_ms and end_ms.")
 
         body: dict[str, Any] = {
             "language": language,
@@ -215,7 +188,7 @@ def register_media_tools(
             lines.append(f"**Dubbed video saved:** {vout}")
         return "\n".join(lines)
 
-    @mcp.tool()
+    @tool
     async def register_video(file_path: Annotated[str, Field(description='Input file: local filesystem path in stdio, or an accessible public HTTPS URL on the hosted server.')]) -> str:
         """Upload a source video for later remuxing. Returns video_id."""
         client = get_client()
@@ -223,19 +196,13 @@ def register_media_tools(
         result = await client.register_video(data, filename, content_type)
         return f"video_id: {result.get('video_id')}"
 
-    @mcp.tool()
+    @tool
     async def remux_video(
         video_id: Annotated[str, Field(description='Id from `register_video` or `transcribe_audio`.')],
         audio_path: Annotated[str, Field(description='Public HTTPS audio URL (hosted) or local file path (stdio).')],
         output_path: Annotated[str, Field(description='Output filename hint (hosted) or MP4 path (stdio).')] = "dubbed.mp4",
     ) -> str:
-        """Mux a WAV file onto a previously registered video.
-
-        Args:
-            video_id: Id from `register_video` or `transcribe_audio`.
-            audio_path: Public HTTPS audio URL (hosted) or local file path (stdio).
-            output_path: Output filename hint (hosted) or MP4 path (stdio).
-        """
+        """Mux a WAV file onto a previously registered video."""
         import base64
 
         client = get_client()
@@ -246,7 +213,7 @@ def register_media_tools(
         out = await save_base64(result.get("video_base64", ""), out)
         return f"Saved remuxed video to {out} ({result.get('video_mime_type')})"
 
-    @mcp.tool()
+    @tool
     async def parse_subtitle(file_path: Annotated[str, Field(description='Input file: local filesystem path in stdio, or an accessible public HTTPS URL on the hosted server.')]) -> str:
         """Parse an SRT/ITT file into timed cues (no storage)."""
         client = get_client()
@@ -264,7 +231,7 @@ def register_media_tools(
             lines.append(f"… {len(cues) - 100} more cues omitted")
         return "\n".join(lines)
 
-    @mcp.tool()
+    @tool
     async def localize_subtitles(
         target_language_codes: Annotated[str, Field(description='Comma-separated codes (e.g. "fr,de,ja").')],
         subtitle_path: Annotated[str, Field(description='Optional public HTTPS subtitle URL (hosted) or local path (stdio).')] = "",
@@ -275,23 +242,12 @@ def register_media_tools(
         formality: Annotated[str, Field(description='Optional formality override.')] = "",
         output_dir: Annotated[str, Field(description='Local output directory (stdio). Hosted mode always returns subtitle download URLs.')] = "",
     ) -> str:
-        """Localize subtitles in-memory. Provide an SRT/ITT and/or a video (STT).
-
-        Args:
-            target_language_codes: Comma-separated codes (e.g. "fr,de,ja").
-            subtitle_path: Optional public HTTPS subtitle URL (hosted) or local path (stdio).
-            video_path: Optional public HTTPS video URL (hosted) or local path (stdio) for STT.
-            glossary_path: Optional public HTTPS glossary URL (hosted) or local path (stdio).
-            source_language_code: Source language code.
-            context: Optional localization context.
-            formality: Optional formality override.
-            output_dir: Local output directory (stdio). Hosted mode always returns subtitle download URLs.
-        """
+        """Localize subtitles in-memory. Provide an SRT/ITT and/or a video (STT)."""
         codes = [c.strip() for c in target_language_codes.split(",") if c.strip()]
         if not codes:
-            return "Provide at least one target language code."
+            raise InvalidInput('Provide at least one target language code, for example "fr,de".')
         if not subtitle_path and not video_path:
-            return "Provide subtitle_path and/or video_path."
+            raise InvalidInput("Provide subtitle_path, video_path or both.")
 
         subtitle = await read_local_file(subtitle_path) if subtitle_path else None
         video = await read_local_file(video_path) if video_path else None

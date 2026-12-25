@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "nativ": {
+      "url": "https://mcp.usenativ.com/mcp",
+      "headers": {
+        "X-API-Key": "${NATIV_API_KEY}"
+      }
+    }
+  }
+}

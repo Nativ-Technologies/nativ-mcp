@@ -1,25 +1,41 @@
 {
   "name": "nativ-mcp",
-  "version": "0.5.2",
-  "description": "MCP server for Nativ \u2014 AI-powered localization platform. Translate text, manage translation memory, and access style guides from any MCP-compatible AI tool.",
+  "version": "0.6.0",
+  "description": "AI localization and translation MCP server: text, i18n files, images, video dubbing and subtitles in your brand voice, for Claude, ChatGPT, Cursor and any MCP client.",
   "keywords": [
     "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "modelcontextprotocol",
     "localization",
+    "localisation",
     "translation",
+    "culturalization",
+    "transcreation",
     "i18n",
     "l10n",
-    "nativ",
-    "ai",
+    "brand-voice",
     "translation-memory",
-    "model-context-protocol"
+    "glossary",
+    "dubbing",
+    "voice-over",
+    "subtitles",
+    "image-translation",
+    "ai-agents",
+    "claude",
+    "cursor",
+    "nativ"
   ],
-  "homepage": "https://usenativ.com",
+  "homepage": "https://www.usenativ.com/integrations/mcp/",
+  "bugs": {
+    "url": "https://github.com/Nativ-Technologies/nativ-mcp/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/Nativ-Technologies/nativ-mcp"
   },
   "license": "MIT",
-  "author": "Nativ <hello@usenativ.com>",
+  "author": "Nativ <founders@usenativ.com>",
   "bin": {
     "nativ-mcp": "bin/nativ-mcp.js"
   },

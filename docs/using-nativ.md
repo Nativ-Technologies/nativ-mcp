@@ -1,11 +1,10 @@
 # Using Nativ: context, files and review
 
-Checked against the full 0.5.0 tool catalogue and public JSON schema on
-5 November 2026. This is an interface guide, not a translation-quality benchmark.
+This is an interface guide, not a translation-quality benchmark.
 
 ## Choose the contract before the tool
 
-Local stdio and hosted `/mcp` expose the full 51-tool catalogue. The JSON adapter
+Local stdio and hosted `/mcp` expose the full tool catalogue. The JSON adapter
 exposes those operations at `/tools/{tool_name}` with JSON request bodies.
 The focused OAuth `/chatgpt/mcp` endpoint has seven different tools. See
 [the authentication table](hosting.md#authentication-boundaries).
@@ -26,9 +25,11 @@ voice is available for that language.
 
 `translate` accepts request-specific `context`, inline CSV `glossary`,
 `formality`, `max_characters` and `backtranslate` arguments. `translate_batch`
-accepts shared `context` and `formality`, but does **not** expose `glossary`,
-`max_characters` or `backtranslate`. Do not pass parameters copied from a
-different tool or assume a glossary uploaded in one plugin is attached to every
+accepts one `context`, `formality`, `glossary` and `max_characters` for the whole
+list, but not `backtranslate`. The limit applies to each text, and a result that
+is still too long is marked. Set `output_format` to `json` for an array of
+source, translation and `tm_score`, which is easier to write back to a file. Do
+not pass parameters copied from a different tool or assume a glossary uploaded in one plugin is attached to every
 request. Resolve conflicting guidance with a small representative exercise;
 there is no universal precedence guarantee in this guide.
 

@@ -1,34 +1,50 @@
-# Serveur Nativ MCP
+# Serveur MCP Nativ
 
 mcp-name: io.github.Nativ-Technologies/nativ
 
-Localisation boostée par IA pour tout outil compatible MCP - [Claude Code](https://docs.anthropic.com/en/docs/claude-code), [Cursor](https://cursor.sh), [Windsurf](https://codeium.com/windsurf) et plus encore.
+**Localisation et traduction par IA pour Claude, ChatGPT, Cursor, VS Code, Codex et tout autre client MCP.**
 
-[Nativ](https://usenativ.com) est une plateforme de localisation qui utilise l'IA pour traduire votre contenu tout en respectant la voix de votre marque, la mémoire de traduction, les glossaires et les guides de style. Ce serveur MCP intègre le moteur de localisation complet de Nativ directement dans votre flux de travail de codage IA.
+Nativ traduit et localise avec la voix de votre marque. Il s'appuie sur votre glossaire, vos guides de style et votre mémoire de traduction, pour des résultats cohérents d'un projet à l'autre. Ce serveur donne aux assistants IA l'ensemble de Nativ :
 
-<a href="https://smithery.ai/server/@nativ-ai/nativ-mcp"><img alt="Smithery" src="https://smithery.ai/badge/@nativ-ai/nativ-mcp"></a>
+- **Texte :** contenus marketing, fiches produit, interfaces et fichiers i18n
+- **Images :** lire les mots d'une image, les traduire et les remettre en place
+- **Vidéo et audio :** transcrire, traduire, cloner des voix et doubler, avec un ou plusieurs intervenants
+- **Sous-titres :** traduire, relire et exporter des fichiers SRT et ITT
+- **Vérification culturelle :** savoir si une image peut poser problème dans un pays avant de la diffuser
 
----
+[Site web](https://www.usenativ.com) · [Guide d'installation](https://www.usenativ.com/integrations/mcp/) · [Obtenir une clé API](https://dashboard.usenativ.com/settings?tab=api-keys) · [README in English](README.md)
 
-## Pourquoi choisir Nativ avec MCP ?
+## Installation
 
-- **Localisez sur le vif** — adaptez chaînes, textes et contenus directement depuis votre éditeur, sans ouvrir de navigateur
-- **Mémoire de traduction prise en compte** — chaque traduction interroge d'abord votre TM pour garantir la cohérence de votre projet
-- **La voix de votre marque intégrée** — le ton, la formalité et les guides de style de votre équipe appliqués automatiquement
-- **Vérifiez et approuvez** — ajoutez les traductions validées à la TM depuis votre éditeur, et améliorez la qualité au fil du temps
-- **Tous les formats** — JSON, CSV, Markdown ou texte libre — Nativ gère tout.
+Il vous faut une clé API Nativ. Créez-la dans le [tableau de bord](https://dashboard.usenativ.com/settings?tab=api-keys), dans la page des clés API des paramètres. Elle commence par `nativ_`.
 
-## Prise en main rapide
+[![Installer dans Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=nativ&config=eyJ1cmwiOiJodHRwczovL21jcC51c2VuYXRpdi5jb20vbWNwIiwiaGVhZGVycyI6eyJYLUFQSS1LZXkiOiIke2VudjpOQVRJVl9BUElfS0VZfSJ9fQ%3D%3D)
+[![Installer dans VS Code](https://img.shields.io/badge/VS_Code-Installer_le_serveur-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=nativ&inputs=%5B%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22nativ-api-key%22%2C%22description%22%3A%22Nativ%20API%20key%22%2C%22password%22%3Atrue%7D%5D&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A//mcp.usenativ.com/mcp%22%2C%22headers%22%3A%7B%22X-API-Key%22%3A%22%24%7Binput%3Anativ-api-key%7D%22%7D%7D)
 
-### 1. Obtiens une clé API Nativ
+Deux façons de l'utiliser :
 
-Inscris-toi sur [dashboard.usenativ.com](https://dashboard.usenativ.com), va dans **Paramètres → Clés API** et crée une clé. Elle ressemble à `nativ_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`.
+| | Serveur hébergé | Serveur local |
+| --- | --- | --- |
+| Adresse | `https://mcp.usenativ.com/mcp` | `npx -y nativ-mcp` |
+| Clé | en-tête `X-API-Key` | variable d'environnement `NATIV_API_KEY` |
+| Fichiers | liens HTTPS publics en entrée, liens de téléchargement en sortie (valables une heure) | fichiers de votre ordinateur |
 
-### 2. Installer
+### Claude Code
 
-Ajoutez à votre configuration MCP :
+```bash
+claude mcp add --transport http nativ https://mcp.usenativ.com/mcp --header "X-API-Key: $NATIV_API_KEY"
+```
 
-#### Claude Code / Claude Desktop (`~/.claude/claude_desktop_config.json`)
+Ou installez le plugin. Il ajoute une compétence de localisation et enregistre votre clé :
+
+```bash
+claude plugin marketplace add Nativ-Technologies/nativ-mcp
+claude plugin install nativ@nativ
+```
+
+### Claude Desktop
+
+Ouvrez les réglages, puis Développeur et Modifier la configuration, et ajoutez :
 
 ```json
 {
@@ -36,215 +52,47 @@ Ajoutez à votre configuration MCP :
     "nativ": {
       "command": "npx",
       "args": ["-y", "nativ-mcp"],
-      "env": {
-        "NATIV_API_KEY": "nativ_your_api_key_here"
-      }
+      "env": { "NATIV_API_KEY": "nativ_votre_cle" }
     }
   }
 }
 ```
 
-#### Cursor (`.cursor/mcp.json` dans votre projet ou `~/.cursor/mcp.json` globalement)
+Redémarrez ensuite Claude.
 
-```json
-{
-  "mcpServers": {
-    "nativ": {
-      "command": "npx",
-      "args": ["-y", "nativ-mcp"],
-      "env": {
-        "NATIV_API_KEY": "nativ_your_api_key_here"
-      }
-    }
-  }
-}
+### ChatGPT
+
+Installez le [plugin Nativ](https://chatgpt.com/plugins/plugin_asdk_app_6adff967a998819186903fa2d1984535) et connectez-vous. Aucune clé API n'est nécessaire.
+
+### Codex
+
+```bash
+codex mcp add nativ --url https://mcp.usenativ.com/mcp --bearer-token-env-var NATIV_API_KEY
 ```
 
-#### Windsurf
+### Autres clients
 
-```json
-{
-  "mcpServers": {
-    "nativ": {
-      "command": "npx",
-      "args": ["-y", "nativ-mcp"],
-      "env": {
-        "NATIV_API_KEY": "nativ_your_api_key_here"
-      }
-    }
-  }
-}
-```
-
-> **Remarque :** npx télécharge automatiquement le paquet à la première exécution — pas besoin d'installation manuelle. Si uv n'est pas déjà sur votre machine, il s'installera automatiquement au premier lancement.
->
-> <details><summary>Alternative : utilisez <code>uvx</code> directement</summary>
->
-> Si uv est déjà installé et que vous préférez passer le wrapper npm :
->
-> ```json
-> {
->   "mcpServers": {
->     "nativ": {
->       "command": "uvx",
->       "args": ["nativ-mcp"],
->       "env": {
->         "NATIV_API_KEY": "nativ_your_api_key_here"
->       }
->     }
->   }
-> }
-> ```
->
-> **Astuce macOS :** si vous voyez `spawn uvx ENOENT` dans Cursor ou Claude Desktop, les apps GUI n'héritent pas du PATH de votre shell. Utilisez le chemin complet (ex. `"command": "/Users/you/.local/bin/uvx"`) ou lancez-les via un shell de connexion : `"command": "/bin/sh", "args": ["-lc", "uvx nativ-mcp"]`.
->
-> </details>
-
-### 3. Utilise-le
-
-Demandez à votre assistant IA des choses comme :
-
-- *« Traduis 'Welcome back!' en français et en allemand »*
-- *« Consultez notre mémoire de traduction pour les traductions existantes de 'Sign up' »*
-- *« Quelles sont nos règles de style pour la localisation ? »*
-- *« Localisez ces chaînes i18n pour toutes les langues configurées »*
-- *« Compare cette traduction allemande à notre TM et à la voix de la marque »*
-
-## Outils
-
-| Outil | Description |
-|-------|-------------|
-| `translate` | Traduisez le texte en utilisant l'intégralité du moteur de localisation (TM, guides de style, voix de la marque, glossaire) |
-| `translate_batch` | Traduisez plusieurs textes vers une langue cible en un seul appel |
-| `search_translation_memory` | Recherche floue dans la mémoire de traduction pour retrouver des traductions existantes |
-| `add_translation_memory_entry` | Ajoutez une traduction approuvée au TM pour réutilisation ultérieure |
-| `get_languages` | Lister toutes les langues configurées, avec leurs réglages de formalité et de style |
-| `get_translation_memory_stats` | Consultez les statistiques TM — nombre total d'entrées, sources et répartition |
-| `get_style_guides` | Lister tous les guides de style avec leur contenu et leur statut |
-| `get_brand_voice` | Obtenez le prompt de la voix de marque qui façonne toutes les traductions |
-
-## Ressources
-
-| URI | Description |
-|-----|-------------|
-| `nativ://languages` | Langues configurées (JSON) |
-| `nativ://style-guides` | Tous les guides de style (JSON) |
-| `nativ://brand-prompt` | Consigne de la voix de la marque (JSON) |
-| `nativ://tm/stats` | Statistiques de la mémoire de traduction (JSON) |
-
-## Consignes
-
-| Invite | Description |
-|--------|-------------|
-| `localize-content` | Parcours guidé pour localiser votre contenu dans les langues cibles |
-| `review-translation` | Comparez la traduction à la TM, aux guides de style et à la voix de la marque |
-| `batch-localize-strings` | Localisez par lots vos chaînes i18n — sortie structurée |
+Transport Streamable HTTP, adresse `https://mcp.usenativ.com/mcp`, et votre clé dans `X-API-Key` ou `Authorization: Bearer`. Les réglages de VS Code, Gemini CLI et Windsurf sont dans le [README en anglais](README.md#install).
 
 ## Exemples
 
-### Donnez du punch à votre accroche
+- « Localise `locales/en.json` en français et en allemand. Garde les variables. »
+- « Traduis ce titre en japonais avec la voix de notre marque, en moins de 30 caractères. »
+- « Traduis le texte de cette bannière en arabe. Montre-moi la formulation avant de créer l'image. »
+- « Double cette vidéo en hindi et garde la musique de fond. »
+- « Traduis ces sous-titres en espagnol sans changer les minutages. »
+- « Cette image poserait-elle problème en Arabie saoudite ou au Japon ? »
 
-```
-Vous : Traduis "The future of luxury, delivered" en français et en japonais
+## Outils
 
-IA : [appelle l'outil translate pour chaque langue]
+La liste complète est dans le [README en anglais](README.md#tools). Pour ne charger qu'une partie des outils, ajoutez `?toolsets=text,images` à l'adresse hébergée, ou définissez `NATIV_TOOLSETS` pour le serveur local. Les groupes : `text`, `images`, `dubbing`, `subtitles`, `workspace`.
 
-Traduction (Français) : "L'avenir du luxe, livré chez vous"
-  TM Match : 0% — nouvelle traduction, aucune entrée TM antérieure
-  Justification : "Livré chez vous" ajoute une touche personnelle absente du
-  littéral "livré", en accord avec la voix premium mais accessible de la marque.
+## Ce que le serveur peut modifier
 
-Traduction (Japonais) : "ラグジュアリーの未来を、あなたの元へ"
-  TM Match : 45% partiel — motif similaire trouvé dans la TM (source brand_voice)
-```
-
-### Consulter les traductions existantes
-
-```
-Vous : Avons-nous des traductions pour "Add to cart" dans notre TM ?
-
-IA : [appelle search_translation_memory]
-
-Résultats TM pour "Add to cart" (3 résultats) :
-- 95% [fort] "Add to cart" → "Ajouter au panier" (source : approved)
-- 95% [fort] "Add to cart" → "In den Warenkorb" (source : brand_voice)
-- 72% [partiel] "Add items to cart" → "Ajouter des articles" (source : phrase_tm)
-```
-
-### Localisez par lot vos chaînes i18n
-
-```
-Vous : Localise ceux-ci en français :
-  - "Sign up"
-  - "Log in"
-  - "Forgot password?"
-  - "Continue with Google"
-
-IA : [appelle translate_batch]
-
-Traduction par lot en français (4 éléments) :
-1. "Sign up" → "S'inscrire" (TM 100%)
-2. "Log in" → "Se connecter" (TM 100%)
-3. "Forgot password?" → "Mot de passe oublié ?" (TM 92%)
-4. "Continue with Google" → "Continuer avec Google" (TM 85%)
-```
-
-## Configuration
-
-| Variable d'environnement | Obligatoire | Description |
-|--------------------------|-------------|-------------|
-| `NATIV_API_KEY` | Oui | Votre clé API Nativ (`nativ_xxx...`) |
-| `NATIV_API_URL` | Non | URL de base de l'API (par défaut : `https://api.usenativ.com`) |
-
-## Comment ça marche
-
-Le serveur MCP fait le lien entre votre assistant de codage IA et l'API Nativ :
-
-```
-┌─────────────────────┐     ┌──────────────┐     ┌─────────────────┐
-│  Claude / Cursor /   │────▶│  Serveur MCP │────▶│   API Nativ     │
-│  Windsurf / etc.     │◀────│  Nativ       │◀────│ (Traduction,    │
-│                      │     │  (stdio)     │     │  TM, Styles)    │
-└─────────────────────┘     └──────────────┘     └─────────────────┘
-```
-
-Le serveur MCP s'exécute en local via stdio. Il s'authentifie avec votre clé API et appelle l'API REST de Nativ en votre nom. Votre assistant IA perçoit les outils, ressources et prompts de Nativ comme des capacités natives.
-
-## Développement
-
-```bash
-# Clonez le dépôt
-git clone https://github.com/nativ-ai/nativ-mcp.git
-cd nativ-mcp
-
-# Configurer l'environnement
-uv venv
-source .venv/bin/activate
-uv pip install -e .
-
-# Lance le serveur (pour tests)
-NATIV_API_KEY=nativ_xxx nativ-mcp
-
-# Lancez MCP Inspector
-NATIV_API_KEY=nativ_xxx npx @modelcontextprotocol/inspector uv run nativ-mcp
-```
+- **Traduire** crée des brouillons et utilise des crédits. Rien n'est ajouté à la mémoire de traduction sans votre accord.
+- **Enregistrer, modifier et supprimer** concerne tout l'espace de travail : mémoire de traduction, guides de style, langues, voix et sous-titres enregistrés.
+- **Cloner une voix** exige que vous confirmiez en être le propriétaire ou avoir l'accord de la personne.
 
 ## Licence
 
-MIT — voir le fichier [LICENSE](LICENSE).
-
-## Liens
-
-- [Plateforme Nativ](https://usenativ.com)
-- [Tableau de bord Nativ](https://dashboard.usenativ.com)
-- [Protocole MCP](https://modelcontextprotocol.io)
-- [Signaler un problème](https://github.com/nativ-ai/nativ-mcp/issues)
-
-
-## Couverture des outils (0.5.0)
-
-Les 51 outils sont disponibles en local et via le serveur MCP hébergé, y compris
-le clonage vocal, le doublage multi-locuteurs, la révision des sous-titres et la
-gestion des mémoires de traduction et des guides de style. Les outils existants
-conservent leurs paramètres et résultats. Consultez la
-[couverture complète](docs/capabilities.md) et la [configuration hébergée](docs/hosting.md).
+MIT. Voir [LICENSE](LICENSE). Une question ou un problème : [ouvrez un ticket](https://github.com/Nativ-Technologies/nativ-mcp/issues) ou écrivez à founders@usenativ.com.

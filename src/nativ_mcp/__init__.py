@@ -1,3 +1,3 @@
-"""Nativ MCP Server - локализация на базе ИИ для любого инструмента с поддержкой MCP."""
+"""Nativ MCP server: AI localization, translation, dubbing and subtitles for any MCP client."""
 
-__version__ = "0.5.2"
+__version__ = "0.6.0"

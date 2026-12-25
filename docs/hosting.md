@@ -28,22 +28,70 @@ Use an MCP client that supports a remote Streamable HTTP URL and custom headers:
 
 `Authorization: Bearer nativ_your_api_key_here` is also accepted when a client
 supports manually configured bearer credentials. Supply only one credential
-header. OAuth discovery and interactive sign-in are not implemented on this full-server
-endpoint. The separate focused OAuth connection below has a different catalogue.
+header. Interactive sign-in is optional: see [Signing in instead of using a key](#signing-in-instead-of-using-a-key).
+The separate ChatGPT connection below has a different catalogue.
 
 ### Public capability discovery
 
-Without credentials, `POST /mcp` supports only `initialize`, `ping`, `notifications/initialized` and `tools/list`. These use a separate SDK server with static public tool descriptions and schemas, without executable tool, resource or prompt handlers. They do not contact Nativ’s customer API, consume credits or return workspace content. The catalogue matches the executable server, but executing any listed tool still requires a valid API key. An invalid or revoked credential is rejected rather than silently falling back to anonymous access.
+Without credentials, `POST /mcp` supports only `initialize`, `server/discover` (the newer protocol's replacement for it), `ping`, `notifications/initialized`, `tools/list`, and `tools/call` for `nativ_setup_guide`. These use a separate SDK server with static public tool descriptions and schemas, without resource or prompt handlers. `nativ_setup_guide` returns fixed setup text. They do not contact Nativ’s customer API, consume credits or return workspace content. The catalogue matches the executable server, but executing any other tool still requires a valid API key. An invalid or revoked credential is rejected rather than silently falling back to anonymous access.
 
 All tool calls, workspace resources, prompts, JSON adapters, generated output routes and the focused ChatGPT connection retain their existing authentication. Anonymous batches and unknown methods are rejected. Discovery retains host/origin checks, limits request bodies to 64 KiB with a five-second read deadline, and has a separate one-request concurrency slot so it does not consume the four authenticated execution slots. The full server remains stateless and its authenticated SSE/progress behaviour is unchanged.
+
+### Public description files
+
+These need no key, allow any origin and never read an account:
+
+| Address | What it is |
+| --- | --- |
+| `/` and `/llms.txt` | A short text page about the server, for people and agents |
+| `/mcp/server-card` | MCP server card: name, endpoint and required header |
+| `/.well-known/ai-catalog.json` | AI catalogue that points to the card |
+| `/.well-known/mcp/server-card.json`, `/.well-known/mcp.json` | The same card, where older scanners look |
+| `/json-openapi.json`, `/openapi.json` | Schemas for the JSON tools API and the REST API |
+
+### Loading part of the catalogue
+
+Add `?toolsets=text,images` to the endpoint, or send `X-Nativ-Toolsets: text,images`. A local server reads `NATIV_TOOLSETS`. The names are `text`, `images`, `dubbing`, `subtitles` and `workspace`. An unknown name returns 400 with the list. Tools outside the selection are hidden and refuse to run. `/json-openapi.json?toolsets=text` returns a shorter schema for builders with an operation limit.
+
+### Errors
+
+Every failure says what happened and what to do next. The JSON API also returns `code` and `retryable`:
+
+| Status | `code` | Meaning |
+| --- | --- | --- |
+| 401 | `unauthorized` | The key is missing, wrong, expired or revoked |
+| 402 | `insufficient_credits` | Top up before trying again |
+| 403 | `forbidden` | The account's role or plan does not allow it |
+| 404 | `not_found` | The ID or storage path does not exist |
+| 413, 415 | `too_large`, `unsupported_file` | Use a smaller file, or another type |
+| 422 | `invalid_input` | The message names the argument |
+| 429 | `rate_limited` | Retry after the time given |
+| 502 | `unavailable`, `unreachable` | Temporary. Retrying once can help |
+| 502 | `no_result` | Nothing usable came back. Check usage first |
+| 504 | `timeout` | The work may have finished. Check usage before repeating a paid step |
+
+Before version 0.6.0 every one of these was a plain 502 on the JSON API.
+
+### Signing in instead of using a key
+
+Set `NATIV_MCP_SIGN_IN=1` after the matching Nativ API release is live. Until then only API keys work and nothing below exists. To turn it on, deploy with `NATIV_MCP_SIGN_IN=1 bash deploy.sh`. Later deployments keep the setting. To turn it off, deploy with `NATIV_MCP_SIGN_IN=0`.
+
+| Address | Made for | Tools |
+| --- | --- | --- |
+| `/mcp` | Claude Code, Cursor, VS Code and other clients | Every tool |
+| `/claude/mcp` | Claude's connector directory, which does not list image, video or audio generation | Text, subtitles, reading and checking images |
+
+A call without credentials returns 401 with a `WWW-Authenticate` header that points to `/.well-known/oauth-protected-resource/mcp` (or `/claude/mcp`). That document names the sign-in service, `https://api.usenativ.com/oauth/mcp`. A sign-in works on the address it was made for and nowhere else. It does not work on the JSON API. API keys keep working on `/mcp`.
+
+The ChatGPT connection keeps its own sign-in, documents and tokens.
 
 ### Authentication boundaries
 
 | Connection | Authentication | Catalogue |
 | --- | --- | --- |
-| Local stdio | `NATIV_API_KEY` in the server environment | Full 51 tools |
-| Hosted `/mcp` | `X-API-Key` or manually configured bearer credential | Full 51 tools |
-| JSON `/tools/{tool_name}` | Nativ API key | Full 51 tools; native JSON adapter bodies |
+| Local stdio | `NATIV_API_KEY` in the server environment | Every tool |
+| Hosted `/mcp` | `X-API-Key` or manually configured bearer credential | Every tool |
+| JSON `/tools/{tool_name}` | Nativ API key | Every tool; native JSON adapter bodies |
 | `/chatgpt/mcp` | Resource-bound OAuth sign-in | Seven focused copy, image, context and memory tools |
 
 For the focused connection, the exact protected resource is
@@ -65,7 +113,7 @@ wire protocol. REST media operations use multipart uploads.
 ## JSON-only API connectors
 
 For clients that only support `application/json`, import
-`https://mcp.usenativ.com/json-openapi.json`. It describes 51 HTTP endpoints,
+`https://mcp.usenativ.com/json-openapi.json`. It describes one HTTP endpoint per tool,
 one per tool, under `/tools/{tool_name}`. These use the same `X-API-Key`
 header and account permissions as hosted MCP.
 
@@ -127,7 +175,7 @@ Run instance. The stdio transport continues to read/write local files.
 
 ## Complete localization workflows
 
-Version 0.5.0 adds 30 tools to the existing 21. All 51 tools register through the
+Version 0.5.0 added 30 tools to the original 21, and later releases added more. All tools register through the
 same server for stdio, hosted MCP, and the JSON adapter. No backend or frontend
 deployment is needed. Existing tool arguments and output schemas are unchanged.
 See [the coverage audit](capabilities.md) for workflow mappings and boundaries.

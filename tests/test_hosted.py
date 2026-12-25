@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 from mcp.server.mcpserver.exceptions import ToolError
 
+from nativ_mcp.catalog import TOOLS
 from nativ_mcp.files import download_media, read_file, save_base64
 from nativ_mcp.hosted import create_app
 from nativ_mcp.runtime import HostedRequest, hosted_request
@@ -96,7 +97,7 @@ class HostedTests(unittest.IsolatedAsyncioTestCase):
                 public_tools = response.json()["result"]["tools"]
                 expected = [tool.model_dump(by_alias=True, exclude_none=True) for tool in await mcp.list_tools()]
                 self.assertEqual(public_tools, expected)
-                self.assertEqual(len(public_tools), 54)
+                self.assertEqual(len(public_tools), len(TOOLS))
             if method == "initialize":
                 capabilities = response.json()["result"]["capabilities"]
                 self.assertNotIn("resources", capabilities)
@@ -156,7 +157,7 @@ class HostedTests(unittest.IsolatedAsyncioTestCase):
         from mcp.client.streamable_http import streamable_http_client
         async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=self.app)) as http_client:
             async with Client(streamable_http_client("http://localhost:8080/mcp", http_client=http_client)) as client:
-                self.assertEqual(len((await client.list_tools()).tools), 54)
+                self.assertEqual(len((await client.list_tools()).tools), len(TOOLS))
                 with patch("nativ_mcp.client.NativClient.get_languages", AsyncMock(side_effect=AssertionError("Anonymous call reached backend"))) as upstream:
                     with self.assertRaises(Exception):
                         await client.call_tool("get_languages", {})
@@ -303,7 +304,7 @@ class HostedTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_json_schema_is_additive_and_preserves_mcp_argument_types(self):
         schema = (await self.http.get("/json-openapi.json")).json()
-        self.assertEqual(len(schema["paths"]), 54)
+        self.assertEqual(len(schema["paths"]), len(TOOLS))
         for path in schema["paths"].values():
             self.assertEqual(set(path["post"]["requestBody"]["content"]), {"application/json"})
         props = schema["paths"]["/tools/localize_image"]["post"]["requestBody"]["content"]["application/json"]["schema"]["properties"]

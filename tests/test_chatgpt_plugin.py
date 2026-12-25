@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 import httpx
 
+from nativ_mcp.catalog import TOOLS
 from nativ_mcp.chatgpt import SCOPE, UI_URI, csv_bytes, with_csv_export
 from nativ_mcp.hosted import create_app
 from nativ_mcp.runtime import hosted_request, HostedRequest
@@ -77,7 +78,7 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(meta['ui']['csp']['resourceDomains'], meta['openai/widgetCSP']['resource_domains'])
         self.assertEqual(meta['openai/ui']['availableDisplayModes'], ['inline', 'fullscreen'])
         response,data=await self.rpc('tools/list',token='nativ_old',path='/mcp')
-        self.assertEqual(len(data['result']['tools']),54)
+        self.assertEqual(len(data['result']['tools']),len(TOOLS))
 
     async def test_translation_uses_oauth_and_structured_review_without_memory_write(self):
         observed=[]

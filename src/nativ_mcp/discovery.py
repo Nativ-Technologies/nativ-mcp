@@ -6,11 +6,19 @@ import json
 from typing import Any
 
 from mcp.server.lowlevel import Server
-from mcp.types import Icon, ListToolsResult
+from mcp.shared.exceptions import MCPError
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import METHOD_NOT_FOUND, CallToolResult, Icon, ListToolsResult, TextContent
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-PUBLIC_METHODS = frozenset({"initialize", "ping", "tools/list", "notifications/initialized"})
+from nativ_mcp import __version__
+from nativ_mcp.catalog import (
+    DISCOVERY_INSTRUCTIONS, PUBLIC_TOOLS, SERVER_DESCRIPTION, SERVER_ICON, SERVER_NAME, SERVER_TITLE, SERVER_WEBSITE,
+)
+
+# server/discover replaces the initialize handshake in protocol 2026-07-28.
+PUBLIC_METHODS = frozenset({"initialize", "server/discover", "ping", "tools/list", "notifications/initialized"})
 MAX_DISCOVERY_BODY = 64 * 1024
 
 
@@ -28,18 +36,40 @@ def create_discovery_app(catalog, security):
         # The source is the static registration catalogue, never a customer API.
         return ListToolsResult(tools=await catalog.list_tools())
 
-    # No call_tool, resource, prompt or account handlers exist on this server.
+    async def call_tool(context, params):
+        # Setup help returns fixed public text. Everything else needs a key and
+        # is not reachable from this server at all.
+        if params.name not in PUBLIC_TOOLS:
+            raise MCPError(code=METHOD_NOT_FOUND, message="This tool needs a Nativ API key.")
+        try:
+            return await catalog.call_tool(params.name, params.arguments or {})
+        except ToolError as exc:
+            return CallToolResult(content=[TextContent(type="text", text=str(exc))], is_error=True)
+
+    # No resource, prompt or account handlers exist on this server.
     server = Server(
-        "nativ", version="0.5.2", title="Nativ",
-        website_url="https://www.usenativ.com/integrations/mcp/",
-        icons=[Icon(src="https://www.usenativ.com/apple-touch-icon.png", mime_type="image/png", sizes=["180x180"])],
-        instructions="Inspect Nativ's public localisation capabilities. Executing any tool requires a Nativ API key. Connect at https://www.usenativ.com/integrations/mcp/.",
+        SERVER_NAME, version=__version__, title=SERVER_TITLE, description=SERVER_DESCRIPTION,
+        website_url=SERVER_WEBSITE,
+        icons=[Icon(src=SERVER_ICON, mime_type="image/png", sizes=["180x180"])],
+        instructions=DISCOVERY_INSTRUCTIONS,
         on_list_tools=list_tools,
+        on_call_tool=call_tool,
     )
     return server.streamable_http_app(
         json_response=True, stateless_http=True, transport_security=security,
         max_request_body_size=MAX_DISCOVERY_BODY,
     )
+
+
+def is_public(payload: Any) -> bool:
+    """Metadata, and the one tool that only returns fixed public text."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("method"), str):
+        return False
+    if payload["method"] != "tools/call":
+        return payload["method"] in PUBLIC_METHODS
+    params = payload.get("params")
+    name = params.get("name") if isinstance(params, dict) else None
+    return isinstance(name, str) and name in PUBLIC_TOOLS
 
 
 async def dispatch_discovery(app: Any, scope, receive, send):
@@ -77,7 +107,7 @@ async def dispatch_discovery(app: Any, scope, receive, send):
         return True
     # A batch, forged header, nested call, unsupported method or notification
     # cannot reach the real application. The SDK validates allowed envelopes.
-    if not isinstance(payload, dict) or not isinstance(payload.get("method"), str) or payload["method"] not in PUBLIC_METHODS:
+    if not is_public(payload):
         return False
     replayed = False
 

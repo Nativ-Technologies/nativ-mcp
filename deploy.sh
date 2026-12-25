@@ -29,10 +29,17 @@ gcloud iam service-accounts add-iam-policy-binding "$MCP_ACCOUNT" --project "$MC
 MCP_RUN_HOST="$(gcloud run services describe nativ-backend --project "$MCP_PROJECT" --region "$MCP_REGION" --format='value(status.url)' | sed "s|https://nativ-backend-|${MCP_SERVICE}-|")"
 MCP_PROJECT_NUMBER="$(gcloud projects describe "$MCP_PROJECT" --format='value(projectNumber)')"
 MCP_RUN_HOST="${MCP_RUN_HOST},${MCP_SERVICE}-${MCP_PROJECT_NUMBER}.${MCP_REGION}.run.app"
+MCP_ENV="NATIV_API_URL=https://api.usenativ.com|NATIV_MCP_PUBLIC_URL=${MCP_PUBLIC_URL}|NATIV_MCP_ALLOWED_HOSTS=${MCP_RUN_HOST}|NATIV_MCP_OUTPUT_BUCKET=${MCP_BUCKET}|NATIV_MCP_SIGNING_ACCOUNT=${MCP_ACCOUNT}"
+# Sign-in needs the matching backend release. See docs/hosting.md.
+if [[ -n "${NATIV_MCP_SIGN_IN:-}" ]]; then
+    MCP_ENV="${MCP_ENV}|NATIV_MCP_SIGN_IN=${NATIV_MCP_SIGN_IN}"
+fi
+# --update-env-vars keeps settings made elsewhere, such as the ChatGPT domain
+# challenge. --set-env-vars would remove them.
 gcloud run deploy "$MCP_SERVICE" --source . --project "$MCP_PROJECT" --region "$MCP_REGION" \
     --service-account "$MCP_ACCOUNT" --allow-unauthenticated --port 8080 \
     --memory 2Gi --cpu 1 --concurrency 4 --min-instances 0 --max-instances 10 --timeout 3600 \
-    --set-env-vars "^|^NATIV_API_URL=https://api.usenativ.com|NATIV_MCP_PUBLIC_URL=${MCP_PUBLIC_URL}|NATIV_MCP_ALLOWED_HOSTS=${MCP_RUN_HOST}|NATIV_MCP_OUTPUT_BUCKET=${MCP_BUCKET}|NATIV_MCP_SIGNING_ACCOUNT=${MCP_ACCOUNT}" \
+    --update-env-vars "^|^${MCP_ENV}" \
     --quiet
 MCP_SERVICE_URL="$(gcloud run services describe "$MCP_SERVICE" --project "$MCP_PROJECT" --region "$MCP_REGION" --format='value(status.url)')"
 echo "MCP endpoint: ${MCP_SERVICE_URL}/mcp"

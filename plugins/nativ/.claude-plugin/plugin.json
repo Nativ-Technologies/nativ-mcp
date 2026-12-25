@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "nativ",
+  "displayName": "Nativ",
+  "version": "1.0.0",
+  "description": "Translate and localize text, app strings, images, video and subtitles in your team's brand voice, with your glossary, style guides and translation memory.",
+  "author": {
+    "name": "Nativ Technologies, Inc.",
+    "email": "founders@usenativ.com",
+    "url": "https://www.usenativ.com"
+  },
+  "homepage": "https://www.usenativ.com/integrations/mcp/",
+  "repository": "https://github.com/Nativ-Technologies/nativ-mcp",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://www.usenativ.com/legal/privacy-policy/",
+  "keywords": [
+    "localization",
+    "localisation",
+    "translation",
+    "culturalization",
+    "transcreation",
+    "i18n",
+    "l10n",
+    "dubbing",
+    "subtitles",
+    "brand-voice",
+    "translation-memory"
+  ],
+  "userConfig": {
+    "api_key": {
+      "type": "string",
+      "title": "Nativ API key",
+      "description": "Create one in the Nativ dashboard under Settings, API Keys. It starts with nativ_.",
+      "sensitive": true
+    }
+  }
+}

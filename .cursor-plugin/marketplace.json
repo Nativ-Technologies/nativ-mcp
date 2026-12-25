@@ -1,0 +1,18 @@
+{
+  "name": "nativ",
+  "owner": {
+    "name": "Nativ Technologies, Inc.",
+    "email": "founders@usenativ.com"
+  },
+  "metadata": {
+    "description": "Localization, translation and dubbing from Nativ.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "nativ",
+      "source": "./plugins/nativ",
+      "description": "Translate and localize text, app strings, images, video and subtitles in your team's brand voice."
+    }
+  ]
+}

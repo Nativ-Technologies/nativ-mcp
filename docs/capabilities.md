@@ -1,7 +1,7 @@
 # MCP localization capability audit
 
-The full catalogue exposes 54 tools through the shared stdio/hosted server and the
-JSON tools adapter. This audit compares the existing public Python SDK workflows
+The full catalogue is shared by the stdio server, the hosted server and the JSON
+tools adapter. This audit compares the existing public Python SDK workflows
 with the deployed API schema, plus the audio and subtitle review steps needed
 to complete those workflows. It does not expose internal administration,
 account provisioning, billing configuration, or provider credentials.

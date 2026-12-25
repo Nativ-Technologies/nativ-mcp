@@ -2,18 +2,22 @@
 
 const { spawn, execSync, execFileSync } = require("child_process");
 const { existsSync } = require("fs");
+const { homedir } = require("os");
 const { join } = require("path");
 
 const PYPI_PACKAGE = "nativ-mcp==" + require("../package.json").version;
 const UV_INSTALL_URL = "https://astral.sh/uv/install.sh";
+const UV_INSTALL_URL_WINDOWS = "https://astral.sh/uv/install.ps1";
+const WINDOWS = process.platform === "win32";
 
 function findInPath(cmd) {
   try {
-    const out = execFileSync("which", [cmd], {
+    const out = execFileSync(WINDOWS ? "where" : "which", [cmd], {
       encoding: "utf8",
       stdio: ["pipe", "pipe", "pipe"],
     }).trim();
-    return out || null;
+    // "where" prints every match, one per line.
+    return out.split(/\r?\n/)[0] || null;
   } catch {
     return null;
   }
@@ -23,12 +27,12 @@ function resolveCmd(cmd) {
   const direct = findInPath(cmd);
   if (direct) return direct;
 
-  const home = process.env.HOME || "";
+  const home = homedir();
+  const file = WINDOWS ? cmd + ".exe" : cmd;
   const candidates = [
-    join(home, ".local", "bin", cmd),
-    join(home, ".cargo", "bin", cmd),
-    "/opt/homebrew/bin/" + cmd,
-    "/usr/local/bin/" + cmd,
+    join(home, ".local", "bin", file),
+    join(home, ".cargo", "bin", file),
+    ...(WINDOWS ? [] : ["/opt/homebrew/bin/" + cmd, "/usr/local/bin/" + cmd]),
   ];
   for (const p of candidates) {
     if (existsSync(p)) return p;
@@ -39,14 +43,21 @@ function resolveCmd(cmd) {
 function installUv() {
   process.stderr.write("nativ-mcp: uv not found — installing automatically...\n");
   try {
-    execSync(`curl -LsSf ${UV_INSTALL_URL} | sh`, {
+    const options = {
       stdio: ["pipe", "pipe", "pipe"],
       env: { ...process.env, UV_UNMANAGED_INSTALL: "" },
-    });
+    };
+    if (WINDOWS) {
+      execFileSync("powershell", [
+        "-NoProfile", "-ExecutionPolicy", "ByPass", "-Command", `irm ${UV_INSTALL_URL_WINDOWS} | iex`,
+      ], options);
+    } else {
+      execSync(`curl -LsSf ${UV_INSTALL_URL} | sh`, options);
+    }
   } catch (err) {
     process.stderr.write(
       "Failed to auto-install uv: " + err.message + "\n" +
-        "Install manually: curl -LsSf https://astral.sh/uv/install.sh | sh\n"
+        "Install it by hand: https://docs.astral.sh/uv/getting-started/installation/\n"
     );
     process.exit(1);
   }
@@ -85,7 +96,7 @@ if (uvx) {
     run(uv, ["tool", "run", PYPI_PACKAGE]);
   } else {
     const resolved = installUv();
-    if (resolved.endsWith("uvx")) {
+    if (/uvx(\.exe)?$/.test(resolved)) {
       run(resolved, [PYPI_PACKAGE]);
     } else {
       run(resolved, ["tool", "run", PYPI_PACKAGE]);
