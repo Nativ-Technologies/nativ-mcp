@@ -281,6 +281,14 @@ The server also offers three prompts (`localize_content`, `review_translation`, 
 - [The hosted server: sign-in, limits and the JSON API](https://github.com/Nativ-Technologies/nativ-mcp/blob/main/docs/hosting.md)
 - [Lire en français](https://github.com/Nativ-Technologies/nativ-mcp/blob/main/README.fr.md)
 
+## Listings
+
+[![Nativ on Glama](https://glama.ai/mcp/servers/Nativ-Technologies/nativ-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Nativ-Technologies/nativ-mcp)
+[![Nativ on Smithery](https://smithery.ai/badge/@nativ-ai/nativ-mcp)](https://smithery.ai/server/@nativ-ai/nativ-mcp)
+[![Nativ on LobeHub](https://lobehub.com/badge/mcp/nativ-ai-nativ-mcp)](https://lobehub.com/mcp/nativ-ai-nativ-mcp)
+
+On [Glama](https://glama.ai/mcp/servers/Nativ-Technologies/nativ-mcp) you can browse the tools and test the server in the MCP Inspector before you install it. Nativ is also in the [official MCP registry](https://registry.modelcontextprotocol.io) as `io.github.Nativ-Technologies/nativ`.
+
 ## Development
 
 ```bash
