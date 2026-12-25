@@ -262,7 +262,7 @@ When something fails, the message says what went wrong and what to do next. For 
 
 **Can I use it from the Claude or OpenAI API?** Yes. Both can call the hosted server themselves, so there is no tool loop to write. Pass `https://mcp.usenativ.com/mcp` as the server address and your key as the authorization token. Here are [both examples](https://www.usenativ.com/integrations/build/#ai-apis).
 
-**Can it translate a whole locale file?** Yes. Ask your assistant, or run one command: `uvx nativ localize locales/en.json --to fr,de,ja`. It translates only the strings that are missing and leaves out any translation that lost a placeholder.
+**Can it translate a whole locale file?** Yes. Ask your assistant, or run one command: `npx nativ-sdk localize locales/en.json --to fr,de,ja` (with Python, `uvx nativ localize`). It translates only the strings that are missing and leaves out any translation that lost a placeholder.
 
 **Where does my content go?** To Nativ, using your key. See the [privacy policy](https://www.usenativ.com/legal/privacy-policy/) and [security policy](https://www.usenativ.com/legal/security-policy/).
 

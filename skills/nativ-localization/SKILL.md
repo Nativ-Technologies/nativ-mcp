@@ -24,7 +24,7 @@ Nativ translates with a workspace's own brand voice, glossary, style guides and 
 | The user has | Do this |
 | --- | --- |
 | One text | `translate` |
-| A JSON or ARB locale file, and you have a shell | `uvx nativ localize`, see [App strings](#app-strings-and-i18n-files) |
+| A JSON or ARB locale file, and you have a shell | `npx nativ-sdk localize`, see [App strings](#app-strings-and-i18n-files) |
 | Several strings, UI labels, any other i18n file | `translate_batch` with `output_format: "json"` |
 | An image with words in it | `extract_image_text`, then `translate` for each piece, then `localize_image` |
 | Subtitles, or a video that needs them | `localize_subtitles` |
@@ -38,10 +38,10 @@ Nativ translates with a workspace's own brand voice, glossary, style guides and 
 For JSON (nested or flat keys), Flutter ARB and Chrome extension files, one command does the whole job. It needs `NATIV_API_KEY`:
 
 ```bash
-uvx nativ localize locales/en.json --to fr,de,ja --context "Checkout of an online shop" --json
+npx nativ-sdk localize locales/en.json --to fr,de,ja --context "Checkout of an online shop" --json
 ```
 
-It translates only the strings missing from each target file, keeps keys and order, and leaves out any translation that lost a placeholder. Add `--dry-run` to see the size of the job first, without a key or any cost. Tell the user about any strings it left out, and run it again to retry them.
+In a Python project, use `uvx nativ localize` with the same options. It translates only the strings missing from each target file, keeps keys and order, and leaves out any translation that lost a placeholder. Add `--dry-run` to see the size of the job first, without a key or any cost. Tell the user about any strings it left out, and run it again to retry them.
 
 For other formats, or without a shell:
 
@@ -101,7 +101,7 @@ For any other client, call the `nativ_setup_guide` tool, which needs no key, or 
 With `NATIV_API_KEY` set, the same work runs from a shell:
 
 ```bash
-uvx nativ localize locales/en.json --to fr,de
+npx nativ-sdk localize locales/en.json --to fr,de
 uvx nativ translate "Your next chapter starts here" --to French
 uvx nativ batch "Sign up" "Log in" --to German --context "Buttons in a web app" --shared-context --json
 

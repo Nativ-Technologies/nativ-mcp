@@ -219,6 +219,12 @@ console.log(result.translatedText);
 
 For related strings, use `nativ.translateBatch([...], "French", { sharedContext: true })`. It sends up to 32 in one paid request and keeps terms consistent.
 
+This translates a whole JSON or ARB locale file, pays only for missing strings and checks every placeholder:
+
+```bash
+npx nativ-sdk localize locales/en.json --to fr,de,ja
+```
+
 For the Vercel AI SDK, use `nativ-vercel-ai`.""",
     "claude-api": f"""\
 ## Claude API
