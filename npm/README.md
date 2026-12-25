@@ -274,7 +274,7 @@ When something fails, the message says what went wrong and what to do next. For 
 | `NATIV_TOOLSETS` | No | Tools to load: `text`, `images`, `dubbing`, `subtitles`, `workspace`. The default is all of them |
 | `NATIV_API_URL` | No | A different API address. The default is `https://api.usenativ.com` |
 
-The server also offers three prompts (`localize_content`, `review_translation`, `batch_localize_strings`) and four resources (`nativ://languages`, `nativ://style-guides`, `nativ://brand-prompt`, `nativ://tm/stats`).
+The server also offers four prompts (`localize_content`, `localize_ad`, `review_translation`, `batch_localize_strings`) and four resources (`nativ://languages`, `nativ://style-guides`, `nativ://brand-prompt`, `nativ://tm/stats`).
 
 ## More
 

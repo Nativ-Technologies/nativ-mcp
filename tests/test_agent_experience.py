@@ -235,6 +235,38 @@ class BatchFormatTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual("Over the limit" in text, warned)
 
 
+class PromptTests(unittest.IsolatedAsyncioTestCase):
+    async def test_prompts_only_name_real_tools_and_fields(self):
+        async with Client(mcp) as client:
+            tools = (await client.list_tools()).tools
+            known = {"over_limit"} | {tool.name for tool in tools}
+            for tool in tools:
+                known |= set(tool.input_schema.get("properties", {}))
+            prompts = (await client.list_prompts()).prompts
+            self.assertEqual({prompt.name for prompt in prompts}, {"localize_content", "localize_ad", "review_translation", "batch_localize_strings"})
+            for prompt in prompts:
+                filled = {argument.name: "10" for argument in prompt.arguments}
+                text = (await client.get_prompt(prompt.name, filled)).messages[0].content.text
+                self.assertLessEqual(set(re.findall(r"`([a-z_]+)`", text)), known, prompt.name)
+                for argument in prompt.arguments:
+                    self.assertTrue(argument.description, (prompt.name, argument.name))
+
+    async def test_an_ad_prompt_only_has_the_steps_it_needs(self):
+        async with Client(mcp) as client:
+            async def steps(**extra):
+                result = await client.get_prompt("localize_ad", {"ad_copy": "Save now\nFree delivery", "countries": "Germany, Japan", **extra})
+                return result.messages[0].content.text
+            plain, full = await steps(), await steps(max_characters="30", image="https://example.com/ad.png")
+        self.assertNotIn("image", plain.split("## Ad copy")[0])
+        self.assertNotIn("max_characters", plain)
+        self.assertIn("`max_characters` to 30", full)
+        self.assertIn("https://example.com/ad.png", full)
+        for text in (plain, full):
+            numbers = [int(line.split(".")[0]) for line in text.splitlines() if re.match(r"\d+\. ", line)]
+            self.assertEqual(numbers, list(range(1, len(numbers) + 1)))
+            self.assertTrue(text.endswith("Save now\nFree delivery"))
+
+
 class SetupGuideTests(unittest.TestCase):
     def test_guides_are_short_and_contain_no_real_key(self):
         for name in ["", *CLIENTS, *ALIASES, "VS Code", "Some New Client"]:

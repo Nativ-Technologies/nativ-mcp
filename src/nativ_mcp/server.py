@@ -126,7 +126,7 @@ async def translate(
         backtranslate=backtranslate,
     )
 
-    translated = result.get("translated_text", "")
+    translated = result.get("translated_text") or ""
     parts = [f"**Translation ({target_language}):** {translated}"]
     if 0 < max_characters < len(translated):
         parts.append(f"\n**Over the limit:** {len(translated)} characters, the limit is {max_characters}. Get a shorter version before you use it.")
@@ -579,6 +579,36 @@ def localize_content(
         "",
         "## Content",
         content,
+    ])
+
+
+@mcp.prompt(title="Localize an ad", description="Check an ad for cultural problems, then adapt its lines and its image for each market.")
+def localize_ad(
+    ad_copy: Annotated[str, Field(description="The lines of the ad, one per line.")],
+    countries: Annotated[str, Field(description='Where the ad will run, for example "Germany, Japan, Saudi Arabia".')],
+    max_characters: Annotated[str, Field(description="Character limit for each line, for example 30 for Google Ads headlines. Leave empty for no limit.")] = "",
+    image: Annotated[str, Field(description="Path or HTTPS link of the ad image. Leave empty if there is none.")] = "",
+) -> str:
+    limit = f" Set `max_characters` to {max_characters}." if max_characters else ""
+    steps = [
+        "Call `get_brand_voice` and `get_languages` once. Pick the language of each country.",
+        f"Call `check_image_cultural_fit` with this image and these countries: {image}. Report every problem and its fix before you go on."
+        if image else
+        "Read the lines for humor, references and claims that may not work in each country. Say what you would change and why.",
+        "For each language, send all the lines in one `translate_batch` call with `output_format` set to \"json\"." + limit
+        + " In `context`, say that this is an ad, what it sells and who will see it.",
+        *(["Get a shorter version of every line that comes back with `over_limit` set to true. Google Ads counts each Japanese, Chinese and Korean character as two."] if limit else []),
+        "Show a table: country, original line, localized line, number of characters. Wait for the user to approve the wording.",
+        *(["For each language, call `extract_image_text`, then `localize_image` with the approved wording."] if image else []),
+        "Save a line with `add_translation_memory_entry` only after the user approves that exact wording.",
+    ]
+    return "\n".join([
+        f"Localize this ad for {countries} with Nativ.",
+        "",
+        *(f"{number}. {step}" for number, step in enumerate(steps, 1)),
+        "",
+        "## Ad copy",
+        ad_copy,
     ])
 
 
