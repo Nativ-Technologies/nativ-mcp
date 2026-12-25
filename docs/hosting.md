@@ -74,7 +74,7 @@ Before version 0.6.0 every one of these was a plain 502 on the JSON API.
 
 ### Signing in instead of using a key
 
-Set `NATIV_MCP_SIGN_IN=1` after the matching Nativ API release is live. Until then only API keys work and nothing below exists.
+Set `NATIV_MCP_SIGN_IN=1` after the matching Nativ API release is live. Until then only API keys work and nothing below exists. To turn it on, deploy with `NATIV_MCP_SIGN_IN=1 bash deploy.sh`. Later deployments keep the setting. To turn it off, deploy with `NATIV_MCP_SIGN_IN=0`.
 
 | Address | Made for | Tools |
 | --- | --- | --- |
