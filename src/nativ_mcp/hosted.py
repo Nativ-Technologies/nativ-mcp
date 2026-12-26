@@ -29,6 +29,10 @@ KEY_HELP = f"Create a key at {API_KEYS_URL}. Setup steps: {SERVER_WEBSITE}"
 # Seconds a request to look around may queue before it is turned away. Each takes
 # a few milliseconds, and an app can send several at once.
 DISCOVERY_WAIT = 10
+# The API call that tells whether a key works. It looks up the key and answers from
+# memory, in about 0.15 s. Until December 2026 this was /master-tm/stats, which counts
+# translation memory up to 14 times: 1.5 s for every request, and up to 11 s.
+KEY_CHECK = "/audio/capabilities"
 
 
 class APIKeyMiddleware:
@@ -138,7 +142,7 @@ class APIKeyMiddleware:
         try:
             # Revalidate on every request so revoked/expired keys lose access
             # immediately. Never send the key to any user-supplied URL.
-            verification = await self.client.get("/master-tm/stats", headers={"X-API-Key": api_key})
+            verification = await self.client.get(KEY_CHECK, headers={"X-API-Key": api_key})
         except httpx.HTTPError:
             verification = None
         if verification is None or verification.status_code not in (200, 401, 403):

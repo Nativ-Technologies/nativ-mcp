@@ -235,6 +235,47 @@ class BatchFormatTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual("Over the limit" in text, warned)
 
 
+class ShortAnswerTests(unittest.IsolatedAsyncioTestCase):
+    """Whatever a tool returns, the user's assistant has to read."""
+
+    async def call(self, name, arguments, answer):
+        with patch.dict(os.environ, {"NATIV_API_KEY": "nativ_test"}), patch(
+            "nativ_mcp.client.NativClient._request", AsyncMock(return_value=answer),
+        ):
+            async with Client(mcp) as client:
+                return (await client.call_tool(name, arguments)).content[0].text
+
+    async def test_the_brand_voice_is_sent_once(self):
+        voice = "Speak plainly (always).\n\n--- Rules ---\nKeep {text} as it is."
+        guide = "\n\n--- Length ---\nKeep it short."
+        for stored in (voice, voice + "\n", "\n" + voice):
+            with self.subTest(stored=stored):
+                answer = {"base_prompt": voice, "style_guides_count": 2, "has_content": True,
+                          "combined_prompt": f"{voice}\n\n--- Master Prompt ---\n{stored}{guide}"}
+                result = json.loads(await self.call("get_combined_prompt", {}, answer))
+                self.assertEqual(result, {"style_guides_count": 1, "has_content": True, "combined_prompt": voice + guide})
+
+    async def test_other_guidance_is_left_alone(self):
+        for answer in (
+            {"base_prompt": None, "style_guides_count": 0, "combined_prompt": None, "has_content": False},
+            {"base_prompt": None, "style_guides_count": 1, "combined_prompt": "\n\n--- Length ---\nShort.", "has_content": True},
+            {"base_prompt": "Be kind.", "style_guides_count": 1, "combined_prompt": "Be kind.\n\n--- Tone ---\nBe kind. Be brief.", "has_content": True},
+        ):
+            with self.subTest(answer=answer):
+                result = json.loads(await self.call("get_combined_prompt", {}, answer))
+                self.assertEqual((result["combined_prompt"], result["style_guides_count"]), (answer["combined_prompt"], answer["style_guides_count"]))
+
+    async def test_unrelated_texts_are_not_shown_as_matches(self):
+        def match(score, text):
+            return {"score": score, "match_type": "partial", "source_text": text, "target_text": text, "information_source": "manual"}
+        answer = {"matches": [match(100, "Add to cart"), match(41.6, "Go to cart"), match(0.4, "Hello"), match(0, "Bye")]}
+        text = await self.call("search_translation_memory", {"query": "Add to cart"}, answer)
+        self.assertIn("(2 matches)", text)
+        self.assertNotIn("Hello", text)
+        self.assertNotIn("Bye", text)
+        self.assertIn("No translation memory matches", await self.call("search_translation_memory", {"query": "x"}, {"matches": [match(0, "Bye")]}))
+
+
 class PromptTests(unittest.IsolatedAsyncioTestCase):
     async def test_prompts_only_name_real_tools_and_fields(self):
         async with Client(mcp) as client:

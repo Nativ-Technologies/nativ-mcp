@@ -235,7 +235,7 @@ async def search_translation_memory(
     query: Annotated[str, Field(description='Text to search for in the translation memory.')],
     source_language_code: Annotated[str, Field(description='Source language code (default: "en").')] = "en",
     target_language_code: Annotated[str, Field(description='Optional target language code to filter results.')] = "",
-    min_score: Annotated[float, Field(description='Minimum fuzzy match score (0-100). Default 0 returns all.')] = 0.0,
+    min_score: Annotated[float, Field(description='Minimum fuzzy match score (0-100). The default, 0, returns every match above 0%.')] = 0.0,
     limit: Annotated[int, Field(description='Maximum number of results (default 10).')] = 10,
 ) -> str:
     """Search the translation memory for existing translations.
@@ -252,7 +252,8 @@ async def search_translation_memory(
         limit=limit,
     )
 
-    matches = result.get("matches", [])
+    # The API scores every saved text. One at 0% has nothing in common with the query.
+    matches = [m for m in result.get("matches", []) if round(m["score"]) > 0]
     if not matches:
         return f"No translation memory matches found for \"{query}\"."
 

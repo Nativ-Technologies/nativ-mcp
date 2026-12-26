@@ -20,7 +20,7 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
         self.seen = []
         async def authenticate(request):
             self.seen.append((request.url.path, dict(request.headers)))
-            if request.url.path == '/master-tm/stats':
+            if request.url.path == '/audio/capabilities':
                 return httpx.Response(200 if request.headers.get('x-api-key') == 'nativ_old' else 401, json={})
             token = request.headers.get('authorization', '')
             if token == 'Bearer nat_unavailable': return httpx.Response(500)

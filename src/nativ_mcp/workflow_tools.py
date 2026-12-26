@@ -37,6 +37,23 @@ def _changes(**values: Any) -> dict:
     return body
 
 
+def _guidance_once(result: dict[str, Any]) -> dict[str, Any]:
+    """Keep one copy of the brand voice.
+
+    The API returns it on its own, at the start of the combined text, and again as
+    the style guide it is stored under, so a long one costs three times the tokens.
+    """
+    voice, text = result.get("base_prompt") or "", result.get("combined_prompt") or ""
+    if not voice.strip() or not text.startswith(voice):
+        return result
+    copy = r"\n\n--- [^\n]* ---\n\s*" + re.escape(voice.strip()) + r"\s*(?=\n\n--- |\Z)"
+    rest, copies = re.subn(copy, "", text[len(voice):])
+    kept = {key: value for key, value in result.items() if key != "base_prompt"}
+    if copies and isinstance(kept.get("style_guides_count"), int):
+        kept["style_guides_count"] -= copies
+    return {**kept, "combined_prompt": voice + rest}
+
+
 def _ownership(confirmed: bool) -> None:
     if not confirmed:
         raise InvalidInput(
@@ -794,7 +811,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
     @tool
     async def get_combined_prompt() -> dict[str, Any]:
         """Get the workspace brand prompt combined with its enabled style guides."""
-        return await get_client().get_combined_prompt()
+        return _guidance_once(await get_client().get_combined_prompt())
 
     @tool
     async def create_style_guide(

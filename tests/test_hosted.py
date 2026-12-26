@@ -29,11 +29,12 @@ class MemoryArtifacts:
 
 class HostedTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        self.verified_keys = []
+        self.verified_keys, self.checks = [], []
 
         async def authenticate(request):
             key = request.headers.get("X-API-Key")
             self.verified_keys.append(key)
+            self.checks.append((request.method, request.url.path))
             if key == "nativ_unavailable":
                 return httpx.Response(500)
             return httpx.Response(200 if key in ("nativ_alice", "nativ_bob") else 401, json={})
@@ -71,6 +72,11 @@ class HostedTests(unittest.IsolatedAsyncioTestCase):
             result = next(message for message in messages if message.get("id") == 1)
             return httpx.Response(response.status_code, json=result, request=response.request)
         return response
+
+    async def test_checking_a_key_costs_the_api_one_lookup(self):
+        """/master-tm/stats counted translation memory for every request and took ten times as long."""
+        self.assertEqual((await self.rpc("tools/list")).status_code, 200)
+        self.assertEqual(self.checks, [("GET", "/audio/capabilities")])
 
     async def test_health_and_auth_fail_closed(self):
         self.assertEqual((await self.http.get("/health")).status_code, 200)
