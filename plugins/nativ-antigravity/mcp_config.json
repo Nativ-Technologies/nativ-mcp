@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "nativ": {
+      "serverUrl": "https://mcp.usenativ.com/mcp",
+      "headers": {
+        "X-API-Key": "${NATIV_API_KEY}"
+      },
+      "timeoutSeconds": 900,
+      "variables": [
+        {
+          "name": "NATIV_API_KEY",
+          "title": "Nativ API key",
+          "description": "Create one in the Nativ dashboard under Settings, API Keys. It starts with nativ_.",
+          "link": "https://dashboard.usenativ.com/settings?tab=api-keys"
+        }
+      ]
+    }
+  }
+}

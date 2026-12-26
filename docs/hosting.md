@@ -81,7 +81,7 @@ Admins and maintainers of a Nativ workspace sign in with their Nativ password, G
 
 | Address | Made for | Tools |
 | --- | --- | --- |
-| `/mcp` | Claude Code, Cursor, VS Code and other clients | Every tool |
+| `/mcp` | Claude Code, Codex, Grok Build, VS Code and other clients | Every tool |
 | `/claude/mcp` | Claude's connector directory, which does not list image, video or audio generation | Text, subtitles, reading and checking images |
 
 A call without credentials returns 401 with a `WWW-Authenticate` header that points to `/.well-known/oauth-protected-resource/mcp` (or `/claude/mcp`). That document names the sign-in service, `https://api.usenativ.com/oauth/mcp`. A sign-in works on the address it was made for and nowhere else. It does not work on the JSON API. API keys keep working on `/mcp`.

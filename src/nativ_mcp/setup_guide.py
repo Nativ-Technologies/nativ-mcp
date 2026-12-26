@@ -25,7 +25,7 @@ Nativ translates and localizes text, images, audio, video and subtitles with a t
 
 In ChatGPT, install the Nativ plugin and sign in: {CHATGPT_PLUGIN_URL}
 
-Call this tool again with `client` set for exact settings: claude-code, claude-desktop, chatgpt, codex, cursor, vscode, windsurf, gemini-cli, claude-api, openai-api, http-api, python or node."""
+Call this tool again with `client` set for exact settings: claude-code, claude-desktop, chatgpt, codex, grok-build (formerly Cursor), vscode, copilot-cli, antigravity, gemini-cli, devin-desktop (formerly Windsurf), opencode, claude-api, openai-api, http-api, python or node."""
 
 WORKFLOWS = """\
 ## Which tools to use
@@ -106,10 +106,19 @@ The browser opens, and the user signs in with a Nativ admin or maintainer accoun
 url = "{HOSTED_URL}"
 bearer_token_env_var = "NATIV_API_KEY"
 ```""",
-    "cursor": f"""\
-## Cursor
+    "grok-build": f"""\
+## Grok Build (formerly Cursor)
 
-Add this to `.cursor/mcp.json` in a project, or `~/.cursor/mcp.json` for every project:
+In the terminal:
+
+```bash
+grok mcp add --transport http nativ {HOSTED_URL}
+grok mcp login nativ
+```
+
+The browser opens, and the user signs in with a Nativ admin or maintainer account. To use an API key instead, skip the second command and add `--header 'X-API-Key: ${{NATIV_API_KEY}}'` to the first.
+
+In the desktop app, add this to `.cursor/mcp.json` in a project, or `~/.cursor/mcp.json` for every project. The files kept the old name, and the terminal reads them too:
 
 ```json
 {{
@@ -140,29 +149,97 @@ Add this to `.vscode/mcp.json`. VS Code asks for the key once and stores it secu
   }}
 }}
 ```""",
-    "windsurf": f"""\
-## Windsurf
+    "copilot-cli": f"""\
+## GitHub Copilot CLI
 
-Add this to `~/.codeium/windsurf/mcp_config.json`:
+```bash
+copilot mcp add --transport http nativ {HOSTED_URL} --header 'X-API-Key: ${{NATIV_API_KEY}}'
+```
+
+Keep the single quotes. The settings then hold the name of the variable and not the key. Run `/mcp` to check the connection.""",
+    "antigravity": f"""\
+## Google Antigravity (app, CLI and IDE)
+
+```bash
+agy mcp add -H "X-API-Key: $NATIV_API_KEY" nativ {HOSTED_URL}
+```
+
+This writes `~/.gemini/config/mcp_config.json`, which the app, the CLI and the IDE share. To edit the file yourself, or `.agents/mcp_config.json` in one project, add:
 
 ```json
 {{
   "mcpServers": {{
     "nativ": {{
       "serverUrl": "{HOSTED_URL}",
-      "headers": {{ "X-API-Key": "${{env:NATIV_API_KEY}}" }}
+      "headers": {{ "X-API-Key": "nativ_your_key" }},
+      "timeoutSeconds": 900
+    }}
+  }}
+}}
+```
+
+The timeout is for dubbing and images, which can take longer than the three minutes that Antigravity waits by itself. Run `/mcp` in the CLI to check the connection.""",
+    "opencode": f"""\
+## opencode
+
+```bash
+opencode mcp add nativ --url {HOSTED_URL}
+opencode mcp auth nativ
+```
+
+The browser opens, and the user signs in with a Nativ admin or maintainer account. To use an API key instead, skip the second command and put this in `opencode.json`:
+
+```json
+{{
+  "mcp": {{
+    "nativ": {{
+      "type": "remote",
+      "url": "{HOSTED_URL}",
+      "headers": {{ "X-API-Key": "{{env:NATIV_API_KEY}}" }}
     }}
   }}
 }}
 ```""",
+    "devin-desktop": f"""\
+## Devin Desktop (formerly Windsurf) and Devin CLI
+
+Add this to `~/.config/devin/mcp_config.json`, or `%APPDATA%\\devin\\mcp_config.json` on Windows. A version that is still called Windsurf reads `~/.codeium/windsurf/mcp_config.json`, and there `url` is called `serverUrl`:
+
+```json
+{{
+  "mcpServers": {{
+    "nativ": {{
+      "url": "{HOSTED_URL}",
+      "headers": {{ "X-API-Key": "${{env:NATIV_API_KEY}}" }}
+    }}
+  }}
+}}
+```
+
+Devin CLI reads the same file. There, the user can also sign in without a key:
+
+```bash
+devin mcp add -s user nativ {HOSTED_URL}
+devin mcp login nativ
+```""",
     "gemini-cli": f"""\
 ## Gemini CLI
+
+To sign in without an API key:
+
+```bash
+gemini mcp add --scope user --transport http nativ {HOSTED_URL}
+```
+
+Then start Gemini CLI and enter `/mcp auth nativ`. The browser opens, and the user signs in with a Nativ admin or maintainer account.
+
+With an API key, install the extension. It asks for the key and adds a localization skill:
 
 ```bash
 gemini extensions install https://github.com/Nativ-Technologies/nativ-mcp
 ```
 
-It asks for the key. Or add this to `~/.gemini/settings.json`:
+Or add this to `~/.gemini/settings.json`:
 
 ```json
 {{
@@ -301,7 +378,11 @@ ALIASES = {
     "openai-responses": "openai-api", "responses-api": "openai-api", "openai-agents": "openai-api",
     "openai-codex": "codex", "codex-cli": "codex",
     "vs-code": "vscode", "visual-studio-code": "vscode", "copilot": "vscode", "github-copilot": "vscode",
-    "gemini": "gemini-cli",
+    "github-copilot-cli": "copilot-cli",
+    "cursor": "grok-build", "grok": "grok-build", "grok-cli": "grok-build",
+    "windsurf": "devin-desktop", "devin": "devin-desktop", "devin-cli": "devin-desktop",
+    "agy": "antigravity", "google-antigravity": "antigravity", "antigravity-cli": "antigravity",
+    "gemini": "gemini-cli", "open-code": "opencode",
     "api": "http-api", "http": "http-api", "rest": "http-api", "curl": "http-api", "rest-api": "http-api",
     "py": "python", "langchain": "python", "llamaindex": "python",
     "nodejs": "node", "node-js": "node", "javascript": "node", "typescript": "node", "vercel-ai": "node",
@@ -309,7 +390,7 @@ ALIASES = {
 
 
 # These sign the user in, so a key is only another way to do it.
-NO_KEY_NEEDED = ("claude-code", "chatgpt", "codex")
+NO_KEY_NEEDED = ("claude-code", "chatgpt", "codex", "grok-build", "gemini-cli", "opencode")
 
 
 def setup_guide(client: str = "") -> str:

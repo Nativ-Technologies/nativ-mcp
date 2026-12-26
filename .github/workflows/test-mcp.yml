@@ -19,6 +19,8 @@ on:
       - scripts/**
       - .claude-plugin/**
       - .cursor-plugin/**
+      - .antigravity-plugin/**
+      - mcp_config.json
       - .github/workflows/test-mcp.yml
   workflow_dispatch:
 

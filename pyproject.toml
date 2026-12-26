@@ -1,7 +1,7 @@
 [project]
 name = "nativ-mcp"
-version = "0.6.0"
-description = "AI localization and translation MCP server: text, i18n files, images, video dubbing and subtitles in your brand voice, for Claude, ChatGPT, Cursor and any MCP client."
+version = "0.6.1"
+description = "AI localization and translation MCP server: text, i18n files, images, video dubbing and subtitles in your brand voice, for Claude, ChatGPT, Codex, Grok Build and any MCP client."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
@@ -28,6 +28,10 @@ keywords = [
     "image-translation",
     "ai-agents",
     "claude",
+    "codex",
+    "cursor",
+    "grok-build",
+    "antigravity",
     "nativ",
 ]
 classifiers = [

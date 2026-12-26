@@ -1,0 +1,30 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "nativ",
+  "displayName": "Nativ",
+  "version": "1.0.1",
+  "description": "Translate and localize text, app strings, images, video and subtitles in your team's brand voice, with your glossary, style guides and translation memory.",
+  "logo": "plugins/nativ-antigravity/assets/logo.png",
+  "suggestedPrompts": [
+    "Localize locales/en.json into French and German, and keep the placeholders",
+    "Translate \"Summer starts here\" into Japanese in our brand voice, under 30 characters",
+    "Would this image cause problems in Saudi Arabia or Japan?"
+  ],
+  "author": {
+    "name": "Nativ Technologies, Inc.",
+    "email": "founders@usenativ.com",
+    "url": "https://www.usenativ.com"
+  },
+  "homepage": "https://www.usenativ.com/integrations/mcp/",
+  "repository": "https://github.com/Nativ-Technologies/nativ-mcp",
+  "license": "MIT",
+  "keywords": [
+    "localization",
+    "translation",
+    "culturalization",
+    "i18n",
+    "dubbing",
+    "subtitles",
+    "brand-voice"
+  ]
+}

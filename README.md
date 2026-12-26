@@ -2,7 +2,7 @@
 
 mcp-name: io.github.Nativ-Technologies/nativ
 
-**AI localization and translation for Claude, ChatGPT, Cursor, VS Code, Codex and any other MCP client.**
+**AI localization and translation for Claude, ChatGPT, Codex, Grok Build (formerly Cursor), VS Code, Antigravity and any other MCP client.**
 
 Nativ translates and localizes in your team's own brand voice. It uses your glossary, style guides and translation memory, so results stay consistent from one job to the next. This server gives AI assistants the whole of Nativ:
 
@@ -16,9 +16,9 @@ Nativ translates and localizes in your team's own brand voice. It uses your glos
 
 ## Install
 
-You need a Nativ account. In Claude, ChatGPT, Claude Code and Codex you sign in as an admin or maintainer, and no API key is needed. Other apps and the local server use a key. Create one in the [dashboard](https://dashboard.usenativ.com/settings?tab=api-keys), under Settings, API Keys. It starts with `nativ_`.
+You need a Nativ account. In Claude, ChatGPT, Claude Code, Codex, Gemini CLI, opencode and the Grok Build terminal you sign in as an admin or maintainer, and no API key is needed. Other apps and the local server use a key. Create one in the [dashboard](https://dashboard.usenativ.com/settings?tab=api-keys), under Settings, API Keys. It starts with `nativ_`.
 
-[![Install in Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=nativ&config=eyJ1cmwiOiJodHRwczovL21jcC51c2VuYXRpdi5jb20vbWNwIiwiaGVhZGVycyI6eyJYLUFQSS1LZXkiOiIke2VudjpOQVRJVl9BUElfS0VZfSJ9fQ%3D%3D)
+[![Add to Grok Build](https://img.shields.io/badge/Grok_Build-Add_server-111111)](https://cursor.com/en/install-mcp?name=nativ&config=eyJ1cmwiOiJodHRwczovL21jcC51c2VuYXRpdi5jb20vbWNwIiwiaGVhZGVycyI6eyJYLUFQSS1LZXkiOiIke2VudjpOQVRJVl9BUElfS0VZfSJ9fQ%3D%3D)
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_server-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=nativ&inputs=%5B%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22nativ-api-key%22%2C%22description%22%3A%22Nativ%20API%20key%22%2C%22password%22%3Atrue%7D%5D&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A//mcp.usenativ.com/mcp%22%2C%22headers%22%3A%7B%22X-API-Key%22%3A%22%24%7Binput%3Anativ-api-key%7D%22%7D%7D)
 
 There are two ways to run it:
@@ -84,9 +84,16 @@ codex mcp login nativ
 
 To use an API key instead, skip the second command and add `--bearer-token-env-var NATIV_API_KEY` to the first.
 
-### Cursor
+### Grok Build (formerly Cursor)
 
-Use the button above, or add this to `~/.cursor/mcp.json`:
+In the terminal:
+
+```bash
+grok mcp add --transport http nativ https://mcp.usenativ.com/mcp
+grok mcp login nativ
+```
+
+In the desktop app, use the button above, or add this to `~/.cursor/mcp.json`. The file kept its old name, and the terminal reads it too:
 
 ```json
 {
@@ -119,26 +126,51 @@ Use the button above, or add this to `.vscode/mcp.json`. VS Code asks for the ke
 ```
 
 <details>
-<summary>Gemini CLI, Windsurf and other clients</summary>
+<summary>Antigravity, Gemini CLI, Copilot CLI, Devin Desktop, opencode and other clients</summary>
+
+**Google Antigravity** (app, CLI and IDE)
+
+```bash
+agy mcp add -H "X-API-Key: $NATIV_API_KEY" nativ https://mcp.usenativ.com/mcp
+```
+
+Or install the plugin, which adds a localization skill and asks for your key: `agy plugin install https://github.com/Nativ-Technologies/nativ-mcp`
 
 **Gemini CLI**
 
 ```bash
-gemini extensions install https://github.com/Nativ-Technologies/nativ-mcp
+gemini mcp add --scope user --transport http nativ https://mcp.usenativ.com/mcp
 ```
 
-**Windsurf** (`~/.codeium/windsurf/mcp_config.json`)
+Then start Gemini CLI and enter `/mcp auth nativ` to sign in. Or install the extension, which adds a localization skill and asks for your key: `gemini extensions install https://github.com/Nativ-Technologies/nativ-mcp`
+
+**GitHub Copilot CLI**
+
+```bash
+copilot mcp add --transport http nativ https://mcp.usenativ.com/mcp --header 'X-API-Key: ${NATIV_API_KEY}'
+```
+
+**opencode**
+
+```bash
+opencode mcp add nativ --url https://mcp.usenativ.com/mcp
+opencode mcp auth nativ
+```
+
+**Devin Desktop**, formerly Windsurf (`~/.config/devin/mcp_config.json`)
 
 ```json
 {
   "mcpServers": {
     "nativ": {
-      "serverUrl": "https://mcp.usenativ.com/mcp",
+      "url": "https://mcp.usenativ.com/mcp",
       "headers": { "X-API-Key": "${env:NATIV_API_KEY}" }
     }
   }
 }
 ```
+
+A version that is still called Windsurf reads `~/.codeium/windsurf/mcp_config.json`, and there `url` is called `serverUrl`.
 
 **Any other client:** transport Streamable HTTP, URL `https://mcp.usenativ.com/mcp`. Send your key in `X-API-Key` or `Authorization: Bearer`, or leave it out if the client supports MCP sign-in. For a local server, the command is `npx` with the arguments `-y nativ-mcp`, or `uvx` with `nativ-mcp`.
 

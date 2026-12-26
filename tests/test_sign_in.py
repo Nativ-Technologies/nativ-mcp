@@ -89,6 +89,7 @@ class SignInTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(refused.status_code, 401)
                 where = refused.headers["www-authenticate"].split('resource_metadata="')[1].split('"')[0]
                 self.assertEqual(where, f"https://mcp.usenativ.com/.well-known/oauth-protected-resource{path}")
+                self.assertRegex(refused.json()["error"], "Sign in to Nativ|Connect your Nativ account")
                 document = (await hosted.http.get(where, headers={"Origin": "https://claude.ai"})).json()
                 self.assertEqual(document["resource"], resource)
                 self.assertEqual(document["authorization_servers"], ["https://api.usenativ.com/oauth/mcp"])

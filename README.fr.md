@@ -2,7 +2,7 @@
 
 mcp-name: io.github.Nativ-Technologies/nativ
 
-**Localisation et traduction par IA pour Claude, ChatGPT, Cursor, VS Code, Codex et tout autre client MCP.**
+**Localisation et traduction par IA pour Claude, ChatGPT, Codex, Grok Build (anciennement Cursor), VS Code, Antigravity et tout autre client MCP.**
 
 Nativ traduit et localise avec la voix de votre marque. Il s'appuie sur votre glossaire, vos guides de style et votre mémoire de traduction, pour des résultats cohérents d'un projet à l'autre. Ce serveur donne aux assistants IA l'ensemble de Nativ :
 
@@ -16,9 +16,9 @@ Nativ traduit et localise avec la voix de votre marque. Il s'appuie sur votre gl
 
 ## Installation
 
-Il vous faut un compte Nativ. Dans Claude, ChatGPT, Claude Code et Codex, vous vous connectez en tant qu'administrateur ou responsable, sans clé API. Les autres applications et le serveur local utilisent une clé. Créez-la dans le [tableau de bord](https://dashboard.usenativ.com/settings?tab=api-keys), dans la page des clés API des paramètres. Elle commence par `nativ_`.
+Il vous faut un compte Nativ. Dans Claude, ChatGPT, Claude Code, Codex, Gemini CLI, opencode et le terminal de Grok Build, vous vous connectez en tant qu'administrateur ou responsable, sans clé API. Les autres applications et le serveur local utilisent une clé. Créez-la dans le [tableau de bord](https://dashboard.usenativ.com/settings?tab=api-keys), dans la page des clés API des paramètres. Elle commence par `nativ_`.
 
-[![Installer dans Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=nativ&config=eyJ1cmwiOiJodHRwczovL21jcC51c2VuYXRpdi5jb20vbWNwIiwiaGVhZGVycyI6eyJYLUFQSS1LZXkiOiIke2VudjpOQVRJVl9BUElfS0VZfSJ9fQ%3D%3D)
+[![Ajouter à Grok Build](https://img.shields.io/badge/Grok_Build-Ajouter_le_serveur-111111)](https://cursor.com/en/install-mcp?name=nativ&config=eyJ1cmwiOiJodHRwczovL21jcC51c2VuYXRpdi5jb20vbWNwIiwiaGVhZGVycyI6eyJYLUFQSS1LZXkiOiIke2VudjpOQVRJVl9BUElfS0VZfSJ9fQ%3D%3D)
 [![Installer dans VS Code](https://img.shields.io/badge/VS_Code-Installer_le_serveur-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=nativ&inputs=%5B%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22nativ-api-key%22%2C%22description%22%3A%22Nativ%20API%20key%22%2C%22password%22%3Atrue%7D%5D&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A//mcp.usenativ.com/mcp%22%2C%22headers%22%3A%7B%22X-API-Key%22%3A%22%24%7Binput%3Anativ-api-key%7D%22%7D%7D)
 
 Deux façons de l'utiliser :
@@ -84,9 +84,18 @@ codex mcp login nativ
 
 Pour utiliser une clé API, ignorez la seconde commande et ajoutez `--bearer-token-env-var NATIV_API_KEY` à la première.
 
+### Grok Build (anciennement Cursor)
+
+```bash
+grok mcp add --transport http nativ https://mcp.usenativ.com/mcp
+grok mcp login nativ
+```
+
+Dans l'application de bureau, utilisez le bouton ci-dessus.
+
 ### Autres clients
 
-Transport Streamable HTTP, adresse `https://mcp.usenativ.com/mcp`. Envoyez votre clé dans `X-API-Key` ou `Authorization: Bearer`, ou connectez-vous sans clé si le client prend en charge la connexion MCP. Les réglages de VS Code, Gemini CLI et Windsurf sont dans le [README en anglais](README.md#install).
+Transport Streamable HTTP, adresse `https://mcp.usenativ.com/mcp`. Envoyez votre clé dans `X-API-Key` ou `Authorization: Bearer`, ou connectez-vous sans clé si le client prend en charge la connexion MCP. Les réglages de VS Code, Antigravity, Gemini CLI, Copilot CLI, opencode et Devin Desktop (anciennement Windsurf) sont dans le [README en anglais](README.md#install).
 
 ## Exemples
 

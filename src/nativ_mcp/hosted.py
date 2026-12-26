@@ -119,7 +119,10 @@ class APIKeyMiddleware:
             await self._run(HostedRequest(api_key=api_key, artifact_store=self.artifact_store, authentication="oauth", identity=owner), scope, receive, send)
             return
         if not re.fullmatch(r"nativ_[A-Za-z0-9_-]{1,250}", api_key):
-            await self._refuse(request, f"A Nativ API key is required in X-API-Key or Authorization: Bearer. {KEY_HELP}")(scope, receive, send)
+            text = "A Nativ API key is required in X-API-Key or Authorization: Bearer."
+            if self.sign_in_resource and request.url.path == "/mcp":
+                text = "Sign in to Nativ from this app, or send a Nativ API key in X-API-Key or Authorization: Bearer."
+            await self._refuse(request, f"{text} {KEY_HELP}")(scope, receive, send)
             return
         try:
             # Revalidate on every request so revoked/expired keys lose access

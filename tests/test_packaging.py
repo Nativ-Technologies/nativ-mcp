@@ -19,6 +19,8 @@ MCP_CONFIGS = {
     PLUGIN / ".mcp.json": "${user_config.api_key}",
     CURSOR_PLUGIN / "mcp.json": "${NATIV_API_KEY}",
     ROOT / "gemini-extension.json": "${NATIV_API_KEY}",
+    ROOT / "plugins/nativ-antigravity/mcp_config.json": "${NATIV_API_KEY}",
+    ROOT / "mcp_config.json": "${NATIV_API_KEY}",
 }
 
 
@@ -39,7 +41,7 @@ class PackagingTests(unittest.TestCase):
         for path, placeholder in MCP_CONFIGS.items():
             with self.subTest(path=path.relative_to(ROOT)):
                 server = load(path)["mcpServers"]["nativ"]
-                self.assertEqual(server["url"], HOSTED_URL)
+                self.assertEqual(server.get("url") or server["serverUrl"], HOSTED_URL)
                 self.assertEqual(server["headers"], {"X-API-Key": placeholder})
 
     def test_plugins_are_named_and_versioned_together(self):
@@ -55,6 +57,20 @@ class PackagingTests(unittest.TestCase):
             entry = load(ROOT / marketplace)["plugins"][0]
             self.assertEqual((ROOT / entry["source"]).resolve(), plugin)
             self.assertEqual(entry["name"], claude["name"])
+
+    def test_antigravity_plugin_is_ready_for_its_marketplace(self):
+        """The rules are at https://antigravity.google/docs/build-plugins/."""
+        claude = load(PLUGIN / ".claude-plugin/plugin.json")
+        for root, name in ((ROOT / "plugins/nativ-antigravity", "plugin.json"), (ROOT, ".antigravity-plugin/plugin.json")):
+            manifest = load(root / name)
+            for field in ("name", "displayName", "version", "description", "homepage", "repository", "license"):
+                self.assertEqual(manifest[field], claude[field], field)
+            self.assertTrue(120 <= len(manifest["description"]) <= 160)
+            self.assertLessEqual(len(manifest["suggestedPrompts"]), 3)
+            self.assertTrue((root / manifest["logo"]).read_bytes().startswith(b"\x89PNG"))
+            self.assertTrue((root / "skills/nativ-localization/SKILL.md").is_file())
+            asked = load(root / "mcp_config.json")["mcpServers"]["nativ"]["variables"]
+            self.assertEqual([variable["name"] for variable in asked], ["NATIV_API_KEY"])
 
     def test_claude_plugin_reads_nothing_from_the_computer(self):
         """Claude's directory refuses other tools' settings files and keys taken from the environment."""

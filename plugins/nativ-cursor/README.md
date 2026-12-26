@@ -1,6 +1,6 @@
-# Nativ for Cursor
+# Nativ for Grok Build (formerly Cursor)
 
-Translate and localize with Nativ from Cursor. Nativ uses your team's own brand voice, glossary, style guides and translation memory.
+Translate and localize with Nativ from Grok Build. Nativ uses your team's own brand voice, glossary, style guides and translation memory.
 
 It adds:
 

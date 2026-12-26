@@ -285,11 +285,21 @@ class SetupGuideTests(unittest.TestCase):
                 self.assertLessEqual(set(ast.literal_eval(f"[{tool}]")), set(TOOLS))
         self.assertTrue(set(ALIASES.values()) <= set(CLIENTS))
 
+    def test_renamed_apps_answer_to_both_names(self):
+        """Cursor became Grok Build and Windsurf became Devin Desktop. People ask for either."""
+        for old, new in (("Cursor", "Grok Build"), ("Windsurf", "Devin Desktop"), ("agy", "Google Antigravity"), ("gemini", "Gemini CLI")):
+            self.assertEqual(setup_guide(old), setup_guide(new))
+            self.assertNotIn("general settings", setup_guide(old))
+            self.assertIn(f"## {new}", setup_guide(old))
+        for name in CLIENTS:
+            if name != "other":
+                self.assertIn(name, setup_guide(), "The overview lists every app")
+
     def test_json_examples_parse(self):
         for name, text in CLIENTS.items():
             for block in re.findall(r"```json\n(.*?)```", text, re.S):
                 config = json.loads(block)
-                self.assertTrue(config.get("mcpServers") or config.get("servers"), name)
+                self.assertTrue(config.get("mcpServers") or config.get("servers") or config.get("mcp"), name)
 
 
 class PublicSurfaceTests(unittest.IsolatedAsyncioTestCase):

@@ -3,7 +3,7 @@ Nativ MCP Server
 
 Exposes Nativ's AI localization platform as an MCP server, enabling
 translation, translation memory, and style guide access from any
-MCP-compatible AI tool (Claude Code, Cursor, Windsurf, etc.).
+MCP-compatible AI tool (Claude Code, Codex, Grok Build, etc.).
 """
 
 import os
@@ -87,7 +87,7 @@ tool = tool_registrar(mcp)
 
 @tool
 async def nativ_setup_guide(
-    client: Annotated[str, Field(description='What to connect: claude-code, claude-desktop, chatgpt, codex, cursor, vscode, windsurf, gemini-cli, claude-api, openai-api, http-api, python or node. Leave empty for an overview.')] = "",
+    client: Annotated[str, Field(description='What to connect: claude-code, claude-desktop, chatgpt, codex, grok-build (Cursor), vscode, copilot-cli, antigravity, gemini-cli, devin-desktop (Windsurf), opencode, claude-api, openai-api, http-api, python or node. Leave empty for an overview.')] = "",
 ) -> str:
     """The only tool that runs without an API key: it returns fixed public text."""
     return setup_guide(client)

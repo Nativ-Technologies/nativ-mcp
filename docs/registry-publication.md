@@ -9,7 +9,7 @@ Before publication it checks the already-released package's namespace ownership,
 validates metadata with the official publisher and detects an existing matching
 version. A changed record cannot overwrite the same immutable version. Afterward
 it verifies the exact version and latest public record, including the connection
-URL and required API-key header. It never releases npm/PyPI packages or invokes
+URL and API-key header. It never releases npm/PyPI packages or invokes
 localisation operations.
 
 The publisher is pinned to v1.8.8 with its release archive SHA-256. The checkout
@@ -45,13 +45,20 @@ Registry metadata 0.5.3 gives the listing a title and description that say what 
 
 Registry metadata 0.6.0 points to the released Python 0.6.0 package.
 
+## Sign-in without a key
+
+People can sign in from their app instead of sending a key. On 26 December 2026 the whole sign-in worked in Claude with the live server. Claude Code 2.1.358, Codex 0.180.0, Grok Build 1.0.116 (terminal), Gemini CLI 0.74.1 and opencode 1.19.6 finished it with this server on a local machine, next to a stand-in for the Nativ API that uses the real rule for return addresses.
+
 ## Plugins
 
 | Folder | Who installs it | Connects with |
 | --- | --- | --- |
 | `plugins/nativ` | People who add this repository as a marketplace in Claude Code | An API key, every tool |
 | `plugins/nativ-directory` | People who find Nativ in Anthropic's plugin directory | Sign-in, 12 tools |
-| `plugins/nativ-cursor` | Cursor users | An API key, every tool |
+| `plugins/nativ-cursor` | People who use Grok Build, which was called Cursor until 30 November 2026 | An API key, every tool |
+| `plugins/nativ-antigravity` | People who use Google Antigravity | An API key, every tool |
+
+`agy plugin install https://github.com/Nativ-Technologies/nativ-mcp` reads the root of this repository. So `scripts/update_docs.py` copies the Antigravity settings to `.antigravity-plugin/plugin.json` and `mcp_config.json`. Both manifests pass Google's published schema. Nobody has installed the plugin in Antigravity yet.
 
 Anthropic's directory does not accept plugins that generate images, video or audio with AI, that send an API key in a header, or that run programs outside their server. So its plugin uses `https://mcp.usenativ.com/claude/mcp`, and its skill has no terminal commands. The directory follows `main` and checks it every six hours. Raise the plugin's version when you change it.
 
