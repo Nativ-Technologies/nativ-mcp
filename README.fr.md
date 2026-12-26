@@ -93,6 +93,10 @@ grok mcp login nativ
 
 Dans l'application de bureau, utilisez le bouton ci-dessus.
 
+### Grok, Perplexity, Mistral, Notion et autres applications web
+
+Ajoutez un serveur MCP personnalisé, parfois appelé connecteur, avec l'adresse `https://mcp.usenativ.com/connect/mcp`. Si l'application demande comment se connecter, choisissez OAuth et laissez l'identifiant et le secret du client vides. La page de connexion de Nativ s'ouvre.
+
 ### Autres clients
 
 Transport Streamable HTTP, adresse `https://mcp.usenativ.com/mcp`. Envoyez votre clé dans `X-API-Key` ou `Authorization: Bearer`, ou connectez-vous sans clé si le client prend en charge la connexion MCP. Les réglages de VS Code, Antigravity, Gemini CLI, Copilot CLI, opencode et Devin Desktop (anciennement Windsurf) sont dans le [README en anglais](README.md#install).

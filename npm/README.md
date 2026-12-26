@@ -125,6 +125,18 @@ Use the button above, or add this to `.vscode/mcp.json`. VS Code asks for the ke
 }
 ```
 
+### Grok, Perplexity, Mistral, Notion and other apps on the web
+
+Add a custom MCP server, which some apps call a connector, with this address:
+
+```text
+https://mcp.usenativ.com/connect/mcp
+```
+
+If the app asks how to sign in, choose OAuth and leave the client ID and secret empty. Nativ's sign-in page opens, and you sign in with an admin or maintainer account.
+
+Nativ accepts this sign-in from Grok, Perplexity, Mistral, Google Antigravity, Devin, Notion, Linear, Lovable, Replit and Glama. If another app says that its callback address is not approved, write to founders@usenativ.com.
+
 <details>
 <summary>Antigravity, Gemini CLI, Copilot CLI, Devin Desktop, opencode and other clients</summary>
 

@@ -336,6 +336,12 @@ class SetupGuideTests(unittest.TestCase):
             if name != "other":
                 self.assertIn(name, setup_guide(), "The overview lists every app")
 
+    def test_apps_on_the_web_get_the_address_that_asks_for_the_sign_in(self):
+        """Such an app often shows no sign-in for /mcp, because that answers without one."""
+        for name in ("Perplexity", "Le Chat", "Notion", "Linear", "Lovable", "Replit", "grok.com"):
+            self.assertIn("`https://mcp.usenativ.com/connect/mcp`", setup_guide(name), name)
+        self.assertIn("grok mcp add", setup_guide("Grok"))
+
     def test_json_examples_parse(self):
         for name, text in CLIENTS.items():
             for block in re.findall(r"```json\n(.*?)```", text, re.S):

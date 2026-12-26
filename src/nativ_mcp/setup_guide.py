@@ -7,6 +7,8 @@ import re
 from nativ_mcp.catalog import API_KEYS_URL
 
 HOSTED_URL = "https://mcp.usenativ.com/mcp"
+# The same server for apps that only offer a sign-in when they are asked for one at once.
+CONNECT_URL = "https://mcp.usenativ.com/connect/mcp"
 CHATGPT_PLUGIN_URL = "https://chatgpt.com/plugins/plugin_asdk_app_6adff967a998819186903fa2d1984535"
 
 OVERVIEW = f"""\
@@ -24,8 +26,9 @@ Nativ translates and localizes text, images, audio, video and subtitles with a t
 3. Check it: ask for `get_languages`. It should list the workspace's languages.
 
 In ChatGPT, install the Nativ plugin and sign in: {CHATGPT_PLUGIN_URL}
+In Grok, Perplexity, Mistral, Notion and other apps on the web, add a custom MCP server and sign in: {CONNECT_URL}
 
-Call this tool again with `client` set for exact settings: claude-code, claude-desktop, chatgpt, codex, grok-build (formerly Cursor), vscode, copilot-cli, antigravity, gemini-cli, devin-desktop (formerly Windsurf), opencode, claude-api, openai-api, http-api, python or node."""
+Call this tool again with `client` set for exact settings: claude-code, claude-desktop, chatgpt, codex, grok-build (formerly Cursor), vscode, copilot-cli, antigravity, gemini-cli, devin-desktop (formerly Windsurf), opencode, web-apps, claude-api, openai-api, http-api, python or node."""
 
 WORKFLOWS = """\
 ## Which tools to use
@@ -252,6 +255,15 @@ Or add this to `~/.gemini/settings.json`:
   }}
 }}
 ```""",
+    "web-apps": f"""\
+## Grok, Perplexity, Mistral, Notion and other apps on the web
+
+1. In the app's settings, add a custom MCP server. Some apps call it a connector or an integration.
+2. URL: `{CONNECT_URL}`
+3. If the app asks how to sign in, choose OAuth and leave the client ID and secret empty.
+4. Nativ's sign-in page opens. The user signs in with a Nativ admin or maintainer account.
+
+Nativ accepts this sign-in from Grok, Perplexity, Mistral, Google Antigravity, Devin, Notion, Linear, Lovable, Replit and Glama. If another app says that its callback address is not approved, write to founders@usenativ.com.""",
     "http-api": """\
 ## Plain HTTPS
 
@@ -383,6 +395,9 @@ ALIASES = {
     "windsurf": "devin-desktop", "devin": "devin-desktop", "devin-cli": "devin-desktop",
     "agy": "antigravity", "google-antigravity": "antigravity", "antigravity-cli": "antigravity",
     "gemini": "gemini-cli", "open-code": "opencode",
+    "grok-com": "web-apps", "grok-web": "web-apps", "perplexity": "web-apps", "perplexity-ai": "web-apps",
+    "mistral": "web-apps", "mistral-ai": "web-apps", "le-chat": "web-apps", "notion": "web-apps", "linear": "web-apps",
+    "lovable": "web-apps", "replit": "web-apps", "glama": "web-apps",
     "api": "http-api", "http": "http-api", "rest": "http-api", "curl": "http-api", "rest-api": "http-api",
     "py": "python", "langchain": "python", "llamaindex": "python",
     "nodejs": "node", "node-js": "node", "javascript": "node", "typescript": "node", "vercel-ai": "node",
@@ -390,7 +405,7 @@ ALIASES = {
 
 
 # These sign the user in, so a key is only another way to do it.
-NO_KEY_NEEDED = ("claude-code", "chatgpt", "codex", "grok-build", "gemini-cli", "opencode")
+NO_KEY_NEEDED = ("claude-code", "chatgpt", "codex", "grok-build", "gemini-cli", "opencode", "web-apps")
 
 
 def setup_guide(client: str = "") -> str:
