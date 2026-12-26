@@ -16,7 +16,7 @@ Nativ traduit et localise avec la voix de votre marque. Il s'appuie sur votre gl
 
 ## Installation
 
-Il vous faut une clé API Nativ. Créez-la dans le [tableau de bord](https://dashboard.usenativ.com/settings?tab=api-keys), dans la page des clés API des paramètres. Elle commence par `nativ_`.
+Il vous faut un compte Nativ. Dans Claude, ChatGPT, Claude Code et Codex, vous vous connectez en tant qu'administrateur ou responsable, sans clé API. Les autres applications et le serveur local utilisent une clé. Créez-la dans le [tableau de bord](https://dashboard.usenativ.com/settings?tab=api-keys), dans la page des clés API des paramètres. Elle commence par `nativ_`.
 
 [![Installer dans Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=nativ&config=eyJ1cmwiOiJodHRwczovL21jcC51c2VuYXRpdi5jb20vbWNwIiwiaGVhZGVycyI6eyJYLUFQSS1LZXkiOiIke2VudjpOQVRJVl9BUElfS0VZfSJ9fQ%3D%3D)
 [![Installer dans VS Code](https://img.shields.io/badge/VS_Code-Installer_le_serveur-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=nativ&inputs=%5B%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22nativ-api-key%22%2C%22description%22%3A%22Nativ%20API%20key%22%2C%22password%22%3Atrue%7D%5D&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A//mcp.usenativ.com/mcp%22%2C%22headers%22%3A%7B%22X-API-Key%22%3A%22%24%7Binput%3Anativ-api-key%7D%22%7D%7D)
@@ -26,14 +26,17 @@ Deux façons de l'utiliser :
 | | Serveur hébergé | Serveur local |
 | --- | --- | --- |
 | Adresse | `https://mcp.usenativ.com/mcp` | `npx -y nativ-mcp` |
-| Clé | en-tête `X-API-Key` | variable d'environnement `NATIV_API_KEY` |
+| Accès | connexion depuis votre application, ou en-tête `X-API-Key` | variable d'environnement `NATIV_API_KEY` |
 | Fichiers | liens HTTPS publics en entrée, liens de téléchargement en sortie (valables une heure) | fichiers de votre ordinateur |
 
 ### Claude Code
 
 ```bash
-claude mcp add --transport http nativ https://mcp.usenativ.com/mcp --header "X-API-Key: $NATIV_API_KEY"
+claude mcp add --transport http nativ https://mcp.usenativ.com/mcp
+claude mcp login nativ
 ```
+
+La seconde commande ouvre votre navigateur pour la connexion. Pour utiliser une clé API, ignorez-la et ajoutez `--header "X-API-Key: $NATIV_API_KEY"` à la première.
 
 Ou installez le plugin. Il ajoute une compétence de localisation et enregistre votre clé :
 
@@ -75,12 +78,15 @@ Installez le [plugin Nativ](https://chatgpt.com/plugins/plugin_asdk_app_6adff967
 ### Codex
 
 ```bash
-codex mcp add nativ --url https://mcp.usenativ.com/mcp --bearer-token-env-var NATIV_API_KEY
+codex mcp add nativ --url https://mcp.usenativ.com/mcp
+codex mcp login nativ
 ```
+
+Pour utiliser une clé API, ignorez la seconde commande et ajoutez `--bearer-token-env-var NATIV_API_KEY` à la première.
 
 ### Autres clients
 
-Transport Streamable HTTP, adresse `https://mcp.usenativ.com/mcp`, et votre clé dans `X-API-Key` ou `Authorization: Bearer`. Les réglages de VS Code, Gemini CLI et Windsurf sont dans le [README en anglais](README.md#install).
+Transport Streamable HTTP, adresse `https://mcp.usenativ.com/mcp`. Envoyez votre clé dans `X-API-Key` ou `Authorization: Bearer`, ou connectez-vous sans clé si le client prend en charge la connexion MCP. Les réglages de VS Code, Gemini CLI et Windsurf sont dans le [README en anglais](README.md#install).
 
 ## Exemples
 

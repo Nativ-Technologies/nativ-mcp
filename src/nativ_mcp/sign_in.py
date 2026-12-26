@@ -30,10 +30,17 @@ CLAUDE_TOOLS = (
     "get_languages", "get_brand_voice", "get_style_guides", "get_combined_prompt",
     "extract_image_text", "check_image_cultural_fit", "localize_subtitles", "parse_subtitle",
 )
-# The catalogue's wording points to tools that this connection does not have.
+# The directory wants each description to cover its own tool only. How the tools
+# work together is in CLAUDE_INSTRUCTIONS.
 CLAUDE_WORDING = {
-    "get_style_guides": ("Use list_style_guides for full text and IDs.", "get_combined_prompt returns the full text of those that are on."),
-    "localize_subtitles": ("; use upload_subtitle when edits need saving and review.", "."),
+    "translate": [(" For several related strings, use translate_batch.", "")],
+    "translate_batch": [
+        ("costs less than separate translate calls", "costs less than one call for each text"),
+        (" For a back-translation, use translate.", ""),
+    ],
+    "get_brand_voice": [("; get_combined_prompt returns the full text.", ".")],
+    "get_style_guides": [(" Use list_style_guides for full text and IDs.", "")],
+    "localize_subtitles": [("; use upload_subtitle when edits need saving and review.", ".")],
 }
 CLAUDE_INSTRUCTIONS = """\
 Nativ localizes content using a team's own brand voice, glossary, style guides and translation memory. Use these tools to translate, localize (localise), transcreate or culturalize marketing copy, UI strings and i18n files; to translate subtitles or captions; to read the words in an image; or to check an image for cultural problems before it runs in a market.
@@ -46,6 +53,8 @@ Which tool fits:
 
 Good to know:
 - get_languages and get_brand_voice show the workspace's languages and voice. Read them once at the start of a job.
+- get_combined_prompt returns the full brand voice and every active style guide. get_brand_voice and get_style_guides shorten them.
+- Only translate can add a back-translation.
 - Files need a public HTTPS link. Files that Nativ makes come back as links that last one hour.
 - Results are drafts. Save wording to translation memory only after the user approves it.
 - Generation uses the workspace's credits. If a call fails, report the error instead of filling in a translation."""
@@ -94,7 +103,9 @@ async def token_owner(client: httpx.AsyncClient, token: str, resource: str) -> s
 def claude_tools() -> list[Tool]:
     tools = []
     for tool in build_tools(CLAUDE_TOOLS):
-        description = tool.description.replace(*CLAUDE_WORDING.get(tool.name, ("", "")), 1)
+        description = tool.description
+        for catalogue_wording, claude_wording in CLAUDE_WORDING.get(tool.name, []):
+            description = description.replace(catalogue_wording, claude_wording, 1)
         # The directory looks for the title among the annotations too.
         tools.append(tool.model_copy(update={"description": description, "annotations": tool.annotations.model_copy(update={"title": tool.title})}))
     return tools

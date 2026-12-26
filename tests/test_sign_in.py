@@ -116,6 +116,19 @@ class SignInTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await hosted.rpc("/claude/mcp", "tools/list", **{"X-API-Key": "nativ_alice"})).status_code, 401)
             self.assertEqual((await hosted.rpc("/mcp", "tools/list", **{"X-API-Key": "nativ_alice"})).status_code, 200)
 
+    async def test_an_empty_key_does_not_get_in_the_way_of_signing_in(self):
+        """An app that treats the key as optional can send its header with no value."""
+        async with Hosted(NATIV_MCP_SIGN_IN="1") as hosted:
+            for empty in ("", "  "):
+                with self.subTest(empty=empty):
+                    self.assertEqual((await hosted.rpc("/mcp", "tools/list", **{"X-API-Key": empty})).status_code, 200)
+                    refused = await hosted.rpc("/mcp", "tools/call", {"name": "get_languages", "arguments": {}}, **{"X-API-Key": empty})
+                    self.assertEqual(refused.status_code, 401)
+                    self.assertIn("resource_metadata=", refused.headers["www-authenticate"])
+                    self.assertEqual((await hosted.rpc("/mcp", "tools/list", **{"X-API-Key": empty}, **bearer("nat_full"))).status_code, 200)
+            # Two real credentials are still refused.
+            self.assertEqual((await hosted.rpc("/mcp", "tools/list", **{"X-API-Key": "nativ_alice"}, **bearer("nat_full"))).status_code, 400)
+
     async def test_tools_run_as_the_person_who_signed_in(self):
         seen = []
 
@@ -140,11 +153,18 @@ class SignInTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("destructiveHint", tool["annotations"])
                 self.assertFalse([name for name in set(TOOLS) - set(sign_in.CLAUDE_TOOLS) if name in json.dumps(tool)], tool["name"])
                 self.assertLessEqual(len(tool["name"]), 64)
+                # Each description covers its own tool. The instructions say how tools work together.
+                self.assertFalse([name for name in TOOLS if "_" in name and name in tool["description"]], tool["name"])
+                self.assertNotIn("use translate", tool["description"])
             for name in ("localize_image", "synthesize_audio", "clone_voice", "preview_voice", "localize_video_dialogue", "delete_style_guide"):
                 answer = (await hosted.rpc("/claude/mcp", "tools/call", {"name": name, "arguments": {}}, **bearer("nat_claude"))).json()
                 self.assertTrue(answer.get("error") or answer["result"]["isError"], name)
             started = (await hosted.rpc("/claude/mcp", "initialize", {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}, **bearer("nat_claude"))).json()
             instructions = started["result"]["instructions"]
+            catalogue = {tool.name: tool.description for tool in sign_in.build_tools(sign_in.CLAUDE_TOOLS)}
+            for name, changes in sign_in.CLAUDE_WORDING.items():
+                for catalogue_wording, _ in changes:
+                    self.assertIn(catalogue_wording, catalogue[name])
         self.assertLess(len(instructions), 2048)
         hidden = set(TOOLS) - set(sign_in.CLAUDE_TOOLS)
         self.assertFalse([name for name in hidden if name in instructions])

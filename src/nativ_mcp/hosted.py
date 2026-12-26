@@ -82,6 +82,10 @@ class APIKeyMiddleware:
             return
         keys = request.headers.getlist("x-api-key")
         authorization = request.headers.getlist("authorization")
+        if self.sign_in_resource:
+            # Where a key is optional, an app may send its header with no value.
+            keys = [value for value in keys if value.strip()]
+            authorization = [value for value in authorization if value.strip()]
         if len(keys) > 1 or len(authorization) > 1 or (keys and authorization):
             response = JSONResponse({"error": "Supply one API key using X-API-Key or Authorization: Bearer."}, status_code=400)
             await response(scope, receive, send)

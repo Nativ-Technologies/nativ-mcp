@@ -14,13 +14,16 @@ OVERVIEW = f"""\
 
 Nativ translates and localizes text, images, audio, video and subtitles with a team's own brand voice, glossary, style guides and translation memory.
 
-1. Get an API key: {API_KEYS_URL} (create an account first if needed). It starts with `nativ_`. Store it in the client's settings, not in a chat message.
-2. Connect one of these:
-   - Hosted server: `{HOSTED_URL}` (Streamable HTTP) with the header `X-API-Key: <key>`. Media goes in and comes out as HTTPS links.
-   - Local server: `npx -y nativ-mcp` with `NATIV_API_KEY` in its environment. Reads and writes files on this computer.
+1. Connect one of these:
+   - Hosted server: `{HOSTED_URL}` (Streamable HTTP). Media goes in and comes out as HTTPS links.
+   - Local server: `npx -y nativ-mcp`. Reads and writes files on this computer.
+2. Give it access:
+   - Hosted server: sign in from the app with a Nativ admin or maintainer account, or send an API key in the header `X-API-Key: <key>`.
+   - Local server: put an API key in `NATIV_API_KEY` in its environment.
+   - Keys come from {API_KEYS_URL} (create an account first if needed) and start with `nativ_`. Store a key in the client's settings, not in a chat message.
 3. Check it: ask for `get_languages`. It should list the workspace's languages.
 
-In ChatGPT, install the Nativ plugin and sign in. No key is needed: {CHATGPT_PLUGIN_URL}
+In ChatGPT, install the Nativ plugin and sign in: {CHATGPT_PLUGIN_URL}
 
 Call this tool again with `client` set for exact settings: claude-code, claude-desktop, chatgpt, codex, cursor, vscode, windsurf, gemini-cli, claude-api, openai-api, http-api, python or node."""
 
@@ -37,7 +40,7 @@ To load fewer tools, add `?toolsets=text` to the hosted URL, or set `NATIV_TOOLS
 
 ## If something fails
 
-- Key not accepted: create a new key and update the client's settings.
+- Key not accepted: create a new key and update the client's settings. Sign-in not accepted: sign in again with an admin or maintainer account.
 - Not enough credits: top up in the Nativ dashboard.
 - A file is not found on the hosted server: it cannot see files on this computer. Use an HTTPS link, or the local server.
 - Download links from the hosted server stop working after one hour, so save the files.
@@ -51,8 +54,11 @@ CLIENTS: dict[str, str] = {
 Hosted:
 
 ```bash
-claude mcp add --transport http nativ {HOSTED_URL} --header "X-API-Key: $NATIV_API_KEY"
+claude mcp add --transport http nativ {HOSTED_URL}
+claude mcp login nativ
 ```
+
+The second command opens the browser, where the user signs in with a Nativ admin or maintainer account. If the command is unknown, update Claude Code. To use an API key instead, skip the second command and add `--header "X-API-Key: $NATIV_API_KEY"` to the first.
 
 Local, for working with files on this computer:
 
@@ -89,10 +95,11 @@ No API key is needed. The plugin covers campaign copy, approved translation memo
 ## Codex
 
 ```bash
-codex mcp add nativ --url {HOSTED_URL} --bearer-token-env-var NATIV_API_KEY
+codex mcp add nativ --url {HOSTED_URL}
+codex mcp login nativ
 ```
 
-Or in `~/.codex/config.toml`:
+The browser opens, and the user signs in with a Nativ admin or maintainer account. To use an API key instead, skip the second command and add `--bearer-token-env-var NATIV_API_KEY` to the first, or put this in `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.nativ]
@@ -281,7 +288,7 @@ The allowed tools only read and translate. To let the model save to translation 
     "other": f"""\
 ## Any other MCP client
 
-- Remote: transport `Streamable HTTP`, URL `{HOSTED_URL}`, header `X-API-Key` (or `Authorization: Bearer`) with the key.
+- Remote: transport `Streamable HTTP`, URL `{HOSTED_URL}`. Send the key in the header `X-API-Key` (or `Authorization: Bearer`), or leave it out if the client supports MCP sign-in.
 - Local: command `npx`, arguments `-y nativ-mcp`, environment variable `NATIV_API_KEY`.""",
 }
 
@@ -301,6 +308,10 @@ ALIASES = {
 }
 
 
+# These sign the user in, so a key is only another way to do it.
+NO_KEY_NEEDED = ("claude-code", "chatgpt", "codex")
+
+
 def setup_guide(client: str = "") -> str:
     name = re.sub(r"[^a-z0-9]+", "-", client.strip().lower()).strip("-")
     name = ALIASES.get(name, name)
@@ -309,4 +320,5 @@ def setup_guide(client: str = "") -> str:
     steps = CLIENTS.get(name)
     if steps is None:
         steps = f"There are no saved steps for this client, so use the general settings.\n\n{CLIENTS['other']}"
-    return f"Get a key first: {API_KEYS_URL}\n\n{steps}\n\n{WORKFLOWS}"
+    first = "Signing in needs no key. To use one instead, get it here" if name in NO_KEY_NEEDED else "Get a key first"
+    return f"{first}: {API_KEYS_URL}\n\n{steps}\n\n{WORKFLOWS}"

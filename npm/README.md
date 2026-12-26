@@ -16,7 +16,7 @@ Nativ translates and localizes in your team's own brand voice. It uses your glos
 
 ## Install
 
-You need a Nativ API key. Create one in the [dashboard](https://dashboard.usenativ.com/settings?tab=api-keys), under Settings, API Keys. It starts with `nativ_`.
+You need a Nativ account. In Claude, ChatGPT, Claude Code and Codex you sign in as an admin or maintainer, and no API key is needed. Other apps and the local server use a key. Create one in the [dashboard](https://dashboard.usenativ.com/settings?tab=api-keys), under Settings, API Keys. It starts with `nativ_`.
 
 [![Install in Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=nativ&config=eyJ1cmwiOiJodHRwczovL21jcC51c2VuYXRpdi5jb20vbWNwIiwiaGVhZGVycyI6eyJYLUFQSS1LZXkiOiIke2VudjpOQVRJVl9BUElfS0VZfSJ9fQ%3D%3D)
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_server-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=nativ&inputs=%5B%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22nativ-api-key%22%2C%22description%22%3A%22Nativ%20API%20key%22%2C%22password%22%3Atrue%7D%5D&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A//mcp.usenativ.com/mcp%22%2C%22headers%22%3A%7B%22X-API-Key%22%3A%22%24%7Binput%3Anativ-api-key%7D%22%7D%7D)
@@ -26,14 +26,17 @@ There are two ways to run it:
 | | Hosted server | Local server |
 | --- | --- | --- |
 | Address | `https://mcp.usenativ.com/mcp` | `npx -y nativ-mcp` |
-| Key | `X-API-Key` header | `NATIV_API_KEY` in the environment |
+| Access | Sign in from your app, or send an `X-API-Key` header | `NATIV_API_KEY` in the environment |
 | Files | Public HTTPS links in, download links out (they last one hour) | Files on your computer |
 
 ### Claude Code
 
 ```bash
-claude mcp add --transport http nativ https://mcp.usenativ.com/mcp --header "X-API-Key: $NATIV_API_KEY"
+claude mcp add --transport http nativ https://mcp.usenativ.com/mcp
+claude mcp login nativ
 ```
+
+The second command opens your browser to sign in. To use an API key instead, skip the second command and add `--header "X-API-Key: $NATIV_API_KEY"` to the first.
 
 Or install the plugin, which adds a localization skill and stores your key for you:
 
@@ -75,8 +78,11 @@ Install the [Nativ plugin](https://chatgpt.com/plugins/plugin_asdk_app_6adff967a
 ### Codex
 
 ```bash
-codex mcp add nativ --url https://mcp.usenativ.com/mcp --bearer-token-env-var NATIV_API_KEY
+codex mcp add nativ --url https://mcp.usenativ.com/mcp
+codex mcp login nativ
 ```
+
+To use an API key instead, skip the second command and add `--bearer-token-env-var NATIV_API_KEY` to the first.
 
 ### Cursor
 
@@ -134,7 +140,7 @@ gemini extensions install https://github.com/Nativ-Technologies/nativ-mcp
 }
 ```
 
-**Any other client:** transport Streamable HTTP, URL `https://mcp.usenativ.com/mcp`, and your key in `X-API-Key` or `Authorization: Bearer`. For a local server, the command is `npx` with the arguments `-y nativ-mcp`, or `uvx` with `nativ-mcp`.
+**Any other client:** transport Streamable HTTP, URL `https://mcp.usenativ.com/mcp`. Send your key in `X-API-Key` or `Authorization: Bearer`, or leave it out if the client supports MCP sign-in. For a local server, the command is `npx` with the arguments `-y nativ-mcp`, or `uvx` with `nativ-mcp`.
 
 **`spawn npx ENOENT` or `spawn uvx ENOENT`:** desktop apps do not always see your shell's PATH. Use the full path to the command, which `which npx` prints.
 
