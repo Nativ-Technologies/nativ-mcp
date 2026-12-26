@@ -44,15 +44,11 @@ claude plugin install nativ@nativ
 
 ### Claude on the web, on a computer or on a phone
 
-Sign in, without an API key. In Claude, open **Plugins**, choose **Add**, then **Add custom connector**, and enter:
+In Claude, open **Plugins**, search for **Nativ** and add it. Then connect it and sign in with a Nativ admin or maintainer account. You do not need an API key.
 
-```text
-https://mcp.usenativ.com/claude/mcp
-```
+You can also choose **Add**, then **Add custom connector**, and enter `https://mcp.usenativ.com/claude/mcp`. On Team and Enterprise plans, an owner may have to allow it first.
 
-On Team and Enterprise plans, an owner adds it first. Then connect it and sign in with a Nativ admin or maintainer account.
-
-This connection translates text, app strings and subtitles, uses your translation memory, reads the words in images and checks images for cultural problems. It does not make images, video or audio. For those, use Claude Code or the local server below.
+The plugin translates text, app strings and subtitles, uses your translation memory, reads the words in images and checks images for cultural problems. It does not make images, video or audio. For those, use Claude Code or the local server below.
 
 ### Claude Desktop, with files on your computer
 

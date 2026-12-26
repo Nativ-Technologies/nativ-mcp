@@ -44,15 +44,11 @@ claude plugin install nativ@nativ
 
 ### Claude sur le web, sur ordinateur ou sur téléphone
 
-Connectez-vous à votre compte, sans clé API. Dans Claude, ouvrez les plugins, ajoutez un connecteur personnalisé et saisissez cette adresse :
+Dans Claude, ouvrez les plugins, cherchez **Nativ** et ajoutez-le. Connectez-le ensuite avec un compte Nativ administrateur ou responsable. Vous n'avez pas besoin de clé API.
 
-```text
-https://mcp.usenativ.com/claude/mcp
-```
+Vous pouvez aussi ajouter un connecteur personnalisé avec l'adresse `https://mcp.usenativ.com/claude/mcp`. Avec les offres Team et Enterprise, un propriétaire de l'organisation doit parfois l'autoriser d'abord.
 
-Avec les offres Team et Enterprise, un propriétaire de l'organisation l'ajoute d'abord. Connectez-le ensuite avec un compte Nativ administrateur ou responsable.
-
-Cette connexion traduit les textes, les chaînes d'application et les sous-titres, utilise votre mémoire de traduction, lit le texte des images et repère les problèmes culturels. Elle ne crée ni image, ni vidéo, ni audio. Pour cela, utilisez Claude Code ou le serveur local ci-dessous.
+Le plugin traduit les textes, les chaînes d'application et les sous-titres, utilise votre mémoire de traduction, lit le texte des images et repère les problèmes culturels. Il ne crée ni image, ni vidéo, ni audio. Pour cela, utilisez Claude Code ou le serveur local ci-dessous.
 
 ### Claude Desktop, avec les fichiers de votre ordinateur
 
