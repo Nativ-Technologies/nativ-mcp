@@ -138,6 +138,13 @@ class SignInTests(unittest.IsolatedAsyncioTestCase):
             few = (await hosted.rpc("/connect/mcp?toolsets=text", "tools/list", **bearer("nat_connect"))).json()["result"]["tools"]
             self.assertLess(len(few), len(tools))
 
+    async def test_signed_in_apps_cannot_hold_a_place_by_waiting_for_messages(self):
+        async with Hosted(NATIV_MCP_SIGN_IN="1") as hosted:
+            for path, token in (("/mcp", "nat_full"), ("/connect/mcp", "nat_connect"), ("/claude/mcp", "nat_claude"), ("/chatgpt/mcp", "nat_plugin")):
+                waiting = await asyncio.wait_for(hosted.http.get(path, headers={"Accept": "text/event-stream", **bearer(token)}), timeout=3)
+                self.assertEqual((path, waiting.status_code, waiting.headers["Allow"]), (path, 405, "POST"))
+                self.assertEqual((await hosted.http.get(path, headers={"Accept": "text/event-stream"})).status_code, 401)
+
     async def test_an_empty_key_does_not_get_in_the_way_of_signing_in(self):
         """An app that treats the key as optional can send its header with no value."""
         async with Hosted(NATIV_MCP_SIGN_IN="1") as hosted:

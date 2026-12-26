@@ -189,10 +189,18 @@ class HostedTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual([response.status_code for response in await asyncio.gather(*waiting)], [200] * 4)
 
     async def test_apps_that_look_around_with_many_requests_at_once_are_all_answered(self):
-        """Codex and the directories do this. A refusal made them list Nativ as down."""
+        """An app sends its first requests together, and a directory lists a server that answers 429 as down."""
         headers = {"Accept": "application/json, text/event-stream"}
         answers = await asyncio.gather(*(self.http.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": number, "method": "tools/list"}) for number in range(40)))
         self.assertEqual({answer.status_code for answer in answers}, {200})
+
+    async def test_nobody_can_hold_a_place_by_waiting_for_messages(self):
+        """Codex opens such a connection for every session, and kept each one for an hour."""
+        for headers in ({"X-API-Key": "nativ_alice"}, {"Authorization": "Bearer nativ_alice"}):
+            waiting = await asyncio.wait_for(self.http.get("/mcp", headers={"Accept": "text/event-stream", **headers}), timeout=3)
+            self.assertEqual((waiting.status_code, waiting.headers["Allow"]), (405, "POST"))
+        self.assertEqual((await self.http.get("/mcp", headers={"Accept": "text/event-stream"})).status_code, 401)
+        self.assertEqual((await self.rpc("tools/list")).status_code, 200)
 
     async def test_discovery_server_has_no_execution_handler_even_without_outer_gate(self):
         from nativ_mcp.discovery import create_discovery_app

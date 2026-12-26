@@ -22,12 +22,12 @@ from nativ_mcp.client import DEFAULT_API_URL
 from nativ_mcp.json_api import routes as json_routes
 from nativ_mcp.public_docs import PATHS as PUBLIC_PATHS, routes as public_routes
 from nativ_mcp.registration import request_toolsets
-from nativ_mcp.runtime import HostedRequest, hosted_request
+from nativ_mcp.runtime import HostedRequest, decline_listening, hosted_request
 from nativ_mcp import sign_in
 
 KEY_HELP = f"Create a key at {API_KEYS_URL}. Setup steps: {SERVER_WEBSITE}"
-# AI apps and directories look around with several requests at once, each a few
-# milliseconds long. They queue this many seconds before they are turned away.
+# Seconds a request to look around may queue before it is turned away. Each takes
+# a few milliseconds, and an app can send several at once.
 DISCOVERY_WAIT = 10
 
 
@@ -151,6 +151,9 @@ class APIKeyMiddleware:
         await self._run(HostedRequest(api_key=api_key, artifact_store=self.artifact_store), scope, receive, send)
 
     async def _run(self, caller: HostedRequest, scope: dict, receive: Any, send: Any) -> None:
+        if scope["method"] == "GET" and scope["path"] == "/mcp":
+            await decline_listening()(scope, receive, send)
+            return
         try:
             await asyncio.wait_for(self.slots.acquire(), timeout=0.1)
         except asyncio.TimeoutError:

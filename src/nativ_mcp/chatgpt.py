@@ -16,7 +16,7 @@ from pydantic import Field
 from starlette.responses import JSONResponse
 
 from nativ_mcp.errors import clear_errors
-from nativ_mcp.runtime import HostedRequest, hosted_request
+from nativ_mcp.runtime import HostedRequest, decline_listening, hosted_request
 from nativ_mcp.progress import tool_progress
 from nativ_mcp.server import _get_client
 
@@ -91,6 +91,8 @@ class PluginAuthentication:
             challenge = f'Bearer resource_metadata="{parts.scheme}://{parts.netloc}/.well-known/oauth-protected-resource{parts.path}", scope="{SCOPE}"'
             return await JSONResponse({"error": "Connect your Nativ account to use this plugin"}, status_code=401,
                                       headers={"WWW-Authenticate": challenge, "Cache-Control": "no-store"})(scope, receive, send)
+        if request.method == "GET":
+            return await decline_listening()(scope, receive, send)
         try:
             await asyncio.wait_for(self.slots.acquire(), timeout=0.1)
         except asyncio.TimeoutError:
