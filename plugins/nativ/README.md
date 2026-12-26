@@ -39,7 +39,9 @@ npx skills add Nativ-Technologies/nativ-mcp
 
 Translating creates new drafts and uses credits. Some tools change shared workspace data: saving to translation memory, editing style guides or languages, cloning or deleting voices, and deleting subtitles. Those tools are marked, so your assistant can ask you first. The skill tells it to save wording only after you approve it.
 
-Text and files you ask it to work on are sent to Nativ. See the [privacy policy](https://www.usenativ.com/legal/privacy-policy/).
+## Where your content goes
+
+Text and files you ask it to work on are sent to Nativ at `mcp.usenativ.com`. For locale files, the skill can use Nativ's command line tools, which send the text to `api.usenativ.com`. Nativ keeps the results in your workspace until you remove them or ask us to. See the [privacy policy](https://www.usenativ.com/legal/privacy-policy/).
 
 ## Help
 
