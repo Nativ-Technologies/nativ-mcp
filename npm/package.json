@@ -1,6 +1,6 @@
 {
   "name": "nativ-mcp",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "AI localization and translation MCP server: text, i18n files, images, video dubbing and subtitles in your brand voice, for Claude, ChatGPT, Codex, Grok Build and any MCP client.",
   "keywords": [
     "mcp",

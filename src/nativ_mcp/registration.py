@@ -13,6 +13,7 @@ from pydantic import ValidationError
 
 from nativ_mcp.catalog import TOOLS, parse_toolsets, tool_enabled, tool_metadata
 from nativ_mcp.errors import InvalidInput, clear_errors
+from nativ_mcp.runtime import stop_offering_to_listen
 
 # Hosted callers choose per request; local servers use NATIV_TOOLSETS.
 request_toolsets: ContextVar[frozenset[str] | None] = ContextVar("nativ_toolsets", default=None)
@@ -25,6 +26,10 @@ def current_toolsets() -> frozenset[str] | None:
 
 class NativServer(MCPServer):
     """The full catalogue, or only the toolsets this connection asked for."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        stop_offering_to_listen(self)
 
     async def list_tools(self) -> list[Any]:
         chosen = current_toolsets()

@@ -208,6 +208,29 @@ class HostedTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.http.get("/mcp", headers={"Accept": "text/event-stream"})).status_code, 401)
         self.assertEqual((await self.rpc("tools/list")).status_code, 200)
 
+    async def test_apps_are_not_invited_to_listen_for_changes(self):
+        """Claude did for every request, in the newer way that GET does not cover, and kept each one for an hour."""
+        version = "2026-07-28"
+        meta = {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": version,
+            "io.modelcontextprotocol/clientInfo": {"name": "app", "version": "1"},
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }}
+
+        async def ask(method, params):
+            headers = {"Accept": "application/json, text/event-stream", "X-API-Key": "nativ_alice", "MCP-Protocol-Version": version, "Mcp-Method": method}
+            body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": {**params, **meta}}
+            return (await asyncio.wait_for(self.http.post("/mcp", headers=headers, json=body), timeout=3)).json()
+
+        self.assertFalse((await ask("server/discover", {}))["result"]["capabilities"]["tools"].get("listChanged"))
+        self.assertEqual((await ask("subscriptions/listen", {"notifications": {"toolsListChanged": True}}))["error"]["code"], -32601)
+
+        from nativ_mcp.chatgpt import create_plugin_server
+        from nativ_mcp.sign_in import create_claude_server
+        for server in (mcp, create_claude_server(), create_plugin_server()):
+            with self.subTest(server=server.name):
+                self.assertFalse(server._lowlevel_server.get_capabilities(protocol_version=version).tools.list_changed)
+
     async def test_discovery_server_has_no_execution_handler_even_without_outer_gate(self):
         from nativ_mcp.discovery import create_discovery_app
         from mcp.server.transport_security import TransportSecuritySettings

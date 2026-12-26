@@ -29,3 +29,16 @@ def decline_listening():
     from starlette.responses import JSONResponse
 
     return JSONResponse({"error": "Nativ sends no messages of its own here. Use POST."}, status_code=405, headers={"Allow": "POST"})
+
+
+def stop_offering_to_listen(server) -> None:
+    """Take ``subscriptions/listen`` off a server. The SDK puts it on every one.
+
+    It is the newer way to wait for messages, as a POST instead of a GET. With it, the
+    SDK tells apps that the tool list can change, so they open a connection to hear about
+    that, and it stays open for an hour. Our list never changes while a server runs. In
+    December 2026, 13 minutes of use in Claude left ten of those open, in 40 places.
+    Without it, the SDK tells apps that the list does not change, and they do not ask.
+    """
+    handlers = getattr(getattr(server, "_lowlevel_server", None), "_request_handlers", {})
+    handlers.pop("subscriptions/listen", None)

@@ -16,7 +16,7 @@ from pydantic import Field
 from starlette.responses import JSONResponse
 
 from nativ_mcp.errors import clear_errors
-from nativ_mcp.runtime import HostedRequest, decline_listening, hosted_request
+from nativ_mcp.runtime import HostedRequest, decline_listening, hosted_request, stop_offering_to_listen
 from nativ_mcp.progress import tool_progress
 from nativ_mcp.server import _get_client
 
@@ -109,6 +109,8 @@ class PluginAuthentication:
 def create_plugin_server():
     server = MCPServer("nativ-chatgpt", middleware=[tool_progress], title="Nativ", version="1.0.0", website_url="https://www.usenativ.com",
         instructions="Localise marketing copy with the connected Nativ workspace's brand voice, glossary and translation memory. Read context when needed. Return actual tool results and surface errors; do not invent translations on tool failure. Generated copy is a draft. Save to translation memory only after the user explicitly approves the exact source and translation. Never request credentials in chat. Image tools require an accessible HTTPS image URL; ask for one if an attachment cannot be handed off. Calls can use the user's Nativ credits.")
+
+    stop_offering_to_listen(server)
 
     @server.resource(UI_URI, name="localization_review", title="Nativ localisation review",
                      mime_type="text/html;profile=mcp-app", meta={
