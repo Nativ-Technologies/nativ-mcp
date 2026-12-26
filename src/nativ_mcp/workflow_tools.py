@@ -152,7 +152,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         reference_path: Annotated[str, Field(description='Reference speech file: local path in stdio or public HTTPS URL when hosted.')],
         consent_path: Annotated[str, Field(description='Spoken consent recording: local path in stdio or public HTTPS URL when hosted. Required for Google voice cloning.')],
         confirm_ownership: Annotated[bool, Field(description='True only after the user explicitly confirms ownership or the speaker’s permission to clone this voice.')] = False,
-        language_code: Annotated[str, Field(description='Language code, for example "en" or "fr". Leave empty to use the operation default.')] = "",
+        language_code: Annotated[str, Field(description='Language of the recordings, for example "en" or "fr". Leave empty for US English.')] = "",
     ) -> dict[str, Any]:
         """Create a Google voice clone from reference speech and spoken consent.
 
@@ -181,7 +181,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         reference_path: Annotated[str, Field(description='Reference speech file: local path in stdio or public HTTPS URL when hosted.')],
         confirm_ownership: Annotated[bool, Field(description='True only after the user explicitly confirms ownership or the speaker’s permission to clone this voice.')] = False,
         name: Annotated[str, Field(description='Optional display name for the saved voice.')] = "",
-        language_code: Annotated[str, Field(description='Language code, for example "en" or "fr". Leave empty to use the operation default.')] = "",
+        language_code: Annotated[str, Field(description='Language of the recordings, for example "en" or "fr". Google clones use US English when it is empty.')] = "",
         clip_reference: Annotated[bool, Field(description='True selects original-speech cloning with ElevenLabs; false selects Google cloning and requires consent_path.')] = False,
         consent_path: Annotated[str, Field(description='Spoken consent recording: local path in stdio or public HTTPS URL when hosted. Required for Google voice cloning.')] = "",
         clip_ranges: Annotated[list[dict[str, int]] | None, Field(description='Optional speech-only ranges with integer start_ms >= 0 and end_ms > start_ms; 1–500 ranges, only with clip_reference=true.')] = None,
@@ -244,7 +244,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
     @tool
     async def transcribe_audio_detailed(
         file_path: Annotated[str, Field(description='Input file: local filesystem path in stdio, or an accessible public HTTPS URL on the hosted server.')],
-        source_language_code: Annotated[str, Field(description='Source language code, for example "en"; empty omits the optional language hint/filter.')] = "",
+        source_language_code: Annotated[str, Field(description='Language spoken in the file, for example "en". Leave empty to detect it.')] = "",
         keep_background_music: Annotated[bool, Field(description='Whether to retain the original background music for the dubbing workflow.')] = False,
         speaker_count: Annotated[int, Field(description='Expected number of speakers: 0 for automatic detection, or 1–8.')] = 1,
         enterprise_long_form: Annotated[bool, Field(description='Request enterprise long-form processing only when allowed by get_audio_capabilities.')] = False,
@@ -328,7 +328,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
     @tool
     async def synthesize_audio_advanced(
         language: Annotated[str, Field(description='Target language for this operation, for example "French".')],
-        language_code: Annotated[str, Field(description='Language code, for example "en" or "fr". Leave empty to use the operation default.')],
+        language_code: Annotated[str, Field(description='Target language code, for example "fr".')],
         voice_id: Annotated[str, Field(description='Voice identifier returned by list_voices or voice creation; reuse the exact identifier.')],
         segments: Annotated[list[dict[str, Any]], Field(description='Non-empty array of translated segments with text, start_ms, end_ms and optional original, speaker_id, voice_id, language_code and review fields.')],
         output_path: Annotated[str, Field(description='Output filename/path in stdio, or filename for the temporary hosted download. Use the matching file extension.')] = "dubbed.wav",
@@ -706,10 +706,10 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
 
     @tool
     async def list_translation_memory_entries(
-        source_language_code: Annotated[str, Field(description='Source language code, for example "en"; empty omits the optional language hint/filter.')] = "",
-        target_language_code: Annotated[str, Field(description='Target language code, for example "fr" or "ja".')] = "",
-        information_source: Annotated[str, Field(description='Optional translation-memory information_source filter; empty includes all sources.')] = "",
-        search: Annotated[str, Field(description='Optional text filter for translation-memory entries; empty disables this filter.')] = "",
+        source_language_code: Annotated[str, Field(description='Only entries in this source language, for example "en". Empty includes every language.')] = "",
+        target_language_code: Annotated[str, Field(description='Only entries translated into this language, for example "fr". Empty includes every language.')] = "",
+        information_source: Annotated[str, Field(description='Only entries from one source: approved, manual, user_glossary, brand_voice, phrase_tm or phrase_tb. Empty includes all.')] = "",
+        search: Annotated[str, Field(description='Text to find in the source or the translation. Empty lists every entry.')] = "",
         enabled_only: Annotated[bool, Field(description='True lists only enabled translation-memory entries.')] = False,
         limit: Annotated[int, Field(description='Maximum entries per page, 1–1000.')] = 100,
         offset: Annotated[int, Field(description='Number of entries to skip, zero or greater.')] = 0,
@@ -735,8 +735,8 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
     @tool
     async def update_translation_memory_entry(
         entry_id: Annotated[str, Field(description='Exact translation-memory entry ID returned by list_translation_memory_entries.')],
-        target_text: Annotated[str | None, Field(description='Translated wording for the memory entry; omit/null on updates to leave it unchanged.')] = None,
-        enabled: Annotated[bool | None, Field(description='Whether this entry is enabled for future translations; null leaves it unchanged.')] = None,
+        target_text: Annotated[str | None, Field(description='New translation. Leave it out to keep the current one.')] = None,
+        enabled: Annotated[bool | None, Field(description='True uses the entry in future translations, false switches it off. Leave it out to keep the current state.')] = None,
     ) -> dict[str, Any]:
         """Edit an approved TM translation or enable/disable it for future translations."""
         return await get_client()._request(
@@ -772,7 +772,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         mapping_id: Annotated[int, Field(description='Exact workspace language mapping ID returned by list_language_settings.')],
         formality: Annotated[Literal[
             "very_informal", "informal", "neutral", "formal", "very_formal"
-        ], Field(description='Formality override: very_informal, informal, neutral, formal or very_formal. Empty uses workspace defaults.')],
+        ], Field(description='New saved formality: very_informal, informal, neutral, formal or very_formal.')],
     ) -> dict[str, Any]:
         """Change the saved formality for a mapping from list_language_settings.
 
@@ -787,7 +787,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
 
     @tool
     async def update_language_custom_style(
-        mapping_id: Annotated[int, Field(description='Exact workspace language mapping ID returned by list_language_settings.')], custom_style: Annotated[str | None, Field(description='Custom style instructions for this language mapping.')]
+        mapping_id: Annotated[int, Field(description='Exact workspace language mapping ID returned by list_language_settings.')], custom_style: Annotated[str | None, Field(description='Style instructions to save for this language. Null clears them.')]
     ) -> dict[str, Any]:
         """Set saved per-language style instructions, or clear them with null.
 
@@ -815,7 +815,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
 
     @tool
     async def create_style_guide(
-        title: Annotated[str, Field(description='Style-guide title; omit/null on updates to leave it unchanged.')], content: Annotated[str, Field(description='Style-guide instructions; omit/null on updates to leave them unchanged.')], is_enabled: Annotated[bool, Field(description='Whether the style guide is enabled; omit/null on updates to leave it unchanged.')] = True
+        title: Annotated[str, Field(description='Title of the new guide, for example "Tone of voice".')], content: Annotated[str, Field(description='The instructions that translations should follow.')], is_enabled: Annotated[bool, Field(description='True switches the guide on at once, false saves it switched off.')] = True
     ) -> dict[str, Any]:
         """Create and save a workspace style guide used by future translations."""
         return await get_client()._request(
@@ -827,9 +827,9 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
     @tool
     async def update_style_guide(
         guide_id: Annotated[str, Field(description='Exact style-guide ID returned by list_style_guides.')],
-        title: Annotated[str | None, Field(description='Style-guide title; omit/null on updates to leave it unchanged.')] = None,
-        content: Annotated[str | None, Field(description='Style-guide instructions; omit/null on updates to leave them unchanged.')] = None,
-        is_enabled: Annotated[bool | None, Field(description='Whether the style guide is enabled; omit/null on updates to leave it unchanged.')] = None,
+        title: Annotated[str | None, Field(description='New title. Leave it out to keep the current one.')] = None,
+        content: Annotated[str | None, Field(description='New instructions, replacing all of the current text. Leave it out to keep the text.')] = None,
+        is_enabled: Annotated[bool | None, Field(description='True switches the guide on, false switches it off. Leave it out to keep the current state.')] = None,
     ) -> dict[str, Any]:
         """Edit, enable or disable an existing workspace style guide."""
         return await get_client()._request(
@@ -846,7 +846,7 @@ def register_workflow_tools(mcp: MCPServer, get_client: Any) -> None:
         )
 
     @tool
-    async def upload_style_guide(file_path: Annotated[str, Field(description='Input file: local filesystem path in stdio, or an accessible public HTTPS URL on the hosted server.')], title: Annotated[str, Field(description='Style-guide title; omit/null on updates to leave it unchanged.')] = "") -> dict[str, Any]:
+    async def upload_style_guide(file_path: Annotated[str, Field(description='Input file: local filesystem path in stdio, or an accessible public HTTPS URL on the hosted server.')], title: Annotated[str, Field(description='Title for the guide. Leave empty to use the file name.')] = "") -> dict[str, Any]:
         """Create a workspace style guide from a .txt or .docx file.
 
         File input is a local path (stdio) or public HTTPS URL (hosted).

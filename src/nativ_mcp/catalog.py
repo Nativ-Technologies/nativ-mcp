@@ -194,8 +194,9 @@ TOOLS: dict[str, ToolInfo] = {
     "transcribe_audio_detailed": ToolInfo(
         "Transcribe with speakers and timings", "dubbing",
         "Transcribe an audio or video file and return every timed segment with speaker labels, plus the video_id "
-        "and stem_id that dubbing needs. Use it to start a dub or for long recordings. Set speaker_count to 0 to "
-        "detect speakers, or 1-8. Free. Length limits depend on the account: see get_audio_capabilities.",
+        "and stem_id that dubbing needs. Use it to start a dub or for long recordings; transcribe_audio is enough "
+        "for a quick read of one speaker. Set speaker_count to 0 to detect speakers, or 1-8. Free. Length limits "
+        "depend on the account: see get_audio_capabilities.",
         "generate", fetches_url=True,
     ),
     "parse_audio_script": ToolInfo(
@@ -219,14 +220,14 @@ TOOLS: dict[str, ToolInfo] = {
     ),
     "preview_voice": ToolInfo(
         "Preview a voice", "dubbing",
-        "Generate a short free sample of a voice reading up to 200 characters. Returns a WAV file or a download "
-        "link.",
+        "Generate a short free sample of a voice reading up to 200 characters. Use it to compare voices from "
+        "list_voices before making the whole voice-over. Returns a WAV file or a download link.",
         "generate",
     ),
     "get_voice_consent_script": ToolInfo(
         "Get the voice consent wording", "dubbing",
         "Get the exact sentence a speaker must record to consent to a Google voice clone, in the language you "
-        "choose.",
+        "choose. Use it before clone_voice, and before create_byo_voice unless clip_reference is true.",
         "read",
     ),
     "clone_voice": ToolInfo(
@@ -246,7 +247,8 @@ TOOLS: dict[str, ToolInfo] = {
     ),
     "delete_saved_voice": ToolInfo(
         "Delete a saved voice", "dubbing",
-        "Permanently delete one of the workspace's saved voice clones. Takes a voice ID from list_voices.",
+        "Permanently delete one of the workspace's saved voice clones. It cannot be undone, so use it only when "
+        "the user asks for it. Takes a voice ID from list_voices.",
         "delete",
     ),
     "synthesize_audio": ToolInfo(
@@ -272,8 +274,9 @@ TOOLS: dict[str, ToolInfo] = {
     ),
     "remux_video": ToolInfo(
         "Put new audio on a video", "dubbing",
-        "Combine a finished audio track with a stored video. Takes a video_id and an audio file, and returns an "
-        "MP4 as a file or one-hour download link.",
+        "Combine a finished audio track with a stored video. Use it when the audio already exists, such as a "
+        "studio recording; synthesize_audio can make the speech and the video in one call. Takes a video_id and "
+        "an audio file, and returns an MP4 as a file or one-hour download link.",
         "generate", fetches_url=True,
     ),
     "localize_video_dialogue": ToolInfo(
@@ -292,9 +295,10 @@ TOOLS: dict[str, ToolInfo] = {
     ),
     "rerun_video_dialogue": ToolInfo(
         "Redo lines in a dubbed video", "dubbing",
-        "Regenerate only the chosen lines of a dubbed video and keep the rest. Takes the latest review file and "
-        "the line IDs, and can keep the wording while retrying the delivery. Returns a new video and review "
-        "file.",
+        "Regenerate only the chosen lines of a dubbed video and keep the rest. Use it for lines that "
+        "review_video_dialogue flags or the user dislikes; localize_video_dialogue dubs the whole video. Takes the "
+        "latest review file and the line IDs, and can keep the wording while retrying the delivery. Returns a new "
+        "video and review file.",
         "generate", fetches_url=True,
     ),
     # ------------------------------------------------------------- subtitles
@@ -321,7 +325,8 @@ TOOLS: dict[str, ToolInfo] = {
     "list_subtitles": ToolInfo(
         "List saved subtitles", "subtitles",
         "List the subtitle files saved in this workspace, both sources and translations, with the storage path of "
-        "each.",
+        "each. The tools that open, export or delete a saved file need that path. To read a translation line by "
+        "line, use get_subtitle_review.",
         "read",
     ),
     "localize_subtitle_file": ToolInfo(
@@ -352,7 +357,8 @@ TOOLS: dict[str, ToolInfo] = {
     "export_subtitle": ToolInfo(
         "Export subtitles", "subtitles",
         "Export a saved subtitle file in its original format, or a review spreadsheet with qc=true. Set "
-        "regenerate=true to include saved edits. Returns a file or a one-hour download link.",
+        "regenerate=true to include saved edits. Returns a file or a one-hour download link. For a link to the "
+        "file as it was saved, use get_subtitle_download_url.",
         "generate",
     ),
     "delete_subtitle": ToolInfo(
@@ -364,7 +370,7 @@ TOOLS: dict[str, ToolInfo] = {
     "get_translation_memory_stats": ToolInfo(
         "Count translation memory entries", "workspace",
         "Get the size of the translation memory: total, active and inactive entries, and how many came from each "
-        "source.",
+        "source. To read the entries, use list_translation_memory_entries.",
         "read",
     ),
     "list_translation_memory_entries": ToolInfo(
@@ -375,8 +381,9 @@ TOOLS: dict[str, ToolInfo] = {
     ),
     "update_translation_memory_entry": ToolInfo(
         "Edit a translation memory entry", "workspace",
-        "Change the translation in a saved entry, or switch the entry on or off for future translations. Takes an "
-        "ID from list_translation_memory_entries.",
+        "Change the translation in a saved entry, or switch the entry on or off for future translations. New "
+        "wording replaces the old. Takes an ID from list_translation_memory_entries. To save a new pair, use "
+        "add_translation_memory_entry.",
         "change",
     ),
     "delete_translation_memory_entry": ToolInfo(
@@ -393,7 +400,9 @@ TOOLS: dict[str, ToolInfo] = {
     ),
     "get_language_formality_options": ToolInfo(
         "List formality levels", "workspace",
-        "List the formality levels a workspace language can use.",
+        "List the five formality levels, from very informal to very formal. Use it to pick a value for "
+        "update_language_formality or translate. To see the level each language has now, use "
+        "list_language_settings.",
         "read",
     ),
     "update_language_formality": ToolInfo(
@@ -423,13 +432,15 @@ TOOLS: dict[str, ToolInfo] = {
     "create_style_guide": ToolInfo(
         "Create a style guide", "workspace",
         "Add a style guide to the workspace, such as tone rules or words never to translate. Later translations "
-        "follow it while it is on.",
+        "follow it while it is on. To change a guide that exists, use update_style_guide; to import a document, "
+        "use upload_style_guide.",
         "save",
     ),
     "update_style_guide": ToolInfo(
         "Edit a style guide", "workspace",
         "Change a style guide's title or text, or switch it on or off. Takes an ID from list_style_guides. Fields "
-        "left out stay as they are.",
+        "left out stay as they are, but new text replaces all of the old text. To add a guide, use "
+        "create_style_guide.",
         "change",
     ),
     "delete_style_guide": ToolInfo(
@@ -440,7 +451,8 @@ TOOLS: dict[str, ToolInfo] = {
     ),
     "upload_style_guide": ToolInfo(
         "Import a style guide", "workspace",
-        "Create a style guide from a .txt or .docx file, such as an existing brand or tone-of-voice document.",
+        "Create a style guide from a .txt or .docx file, such as an existing brand or tone-of-voice document. It "
+        "always adds a new guide and switches it on. To write one in the conversation, use create_style_guide.",
         "save", fetches_url=True,
     ),
     "reorder_style_guides": ToolInfo(

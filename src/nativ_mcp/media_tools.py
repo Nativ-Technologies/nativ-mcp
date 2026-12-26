@@ -107,7 +107,7 @@ def register_media_tools(
     async def preview_voice(
         voice_id: Annotated[str, Field(description='Voice id from `list_voices`.')],
         output_path: Annotated[str, Field(description='Output filename hint (hosted) or WAV path (stdio).')] = "preview.wav",
-        language_code: Annotated[str, Field(description='Optional locale.')] = "",
+        language_code: Annotated[str, Field(description='Optional language of the sample, for example "fr".')] = "",
         text: Annotated[str, Field(description='Optional preview line (max 200 chars).')] = "",
     ) -> str:
         """Generate a short TTS preview. Hosted mode returns a download URL."""
@@ -125,7 +125,7 @@ def register_media_tools(
         )
 
     @tool
-    async def get_voice_consent_script(language_code: Annotated[str, Field(description='Language code, for example "en" or "fr". Leave empty to use the operation default.')] = "") -> str:
+    async def get_voice_consent_script(language_code: Annotated[str, Field(description='Language the speaker will record in, for example "en" or "fr". Leave empty for US English.')] = "") -> str:
         """Get the spoken consent script required for voice cloning."""
         client = get_client()
         result = await client.get_voice_consent_script(language_code or None)
@@ -141,7 +141,7 @@ def register_media_tools(
         keep_same_length: Annotated[bool, Field(description='Stretch/compress speech to source timings.')] = False,
         keep_background_music: Annotated[bool, Field(description='Mix transcribed music bed when stem_id is set.')] = False,
         stem_id: Annotated[str, Field(description='Optional bed stem from `transcribe_audio`.')] = "",
-        source_duration_ms: Annotated[int, Field(description='Original duration.')] = 0,
+        source_duration_ms: Annotated[int, Field(description='Length of the original in milliseconds, from transcribe_audio.')] = 0,
         source_transcript: Annotated[str, Field(description='Optional original transcript.')] = "",
         video_id: Annotated[str, Field(description='Optional id from transcribe/register to mux MP4.')] = "",
         video_output_path: Annotated[str, Field(description='Optional path for dubbed MP4 when video_id is set.')] = "",

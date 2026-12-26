@@ -48,6 +48,11 @@ class ParameterDescriptionTests(unittest.IsolatedAsyncioTestCase):
             for tool in tools:
                 for parameter, schema in tool.input_schema.get('properties', {}).items():
                     self.assertTrue(schema.get('description', '').strip(), (tool.name, parameter))
+                # Telling an app to leave out something it must send only causes failed calls.
+                # The ChatGPT plugin keeps the texts OpenAI approved it with.
+                for parameter in tool.input_schema.get('required', []) if name == 'mcp' else []:
+                    text = tool.input_schema['properties'][parameter]['description']
+                    self.assertNotRegex(text.lower(), r'leave (it )?(empty|out)|omit|empty (uses|omits)', (tool.name, parameter))
             if name == 'mcp':
                 schema = openapi_schema(tools, 'https://mcp.usenativ.com')
                 for path, item in schema['paths'].items():
