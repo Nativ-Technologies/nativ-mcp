@@ -11,10 +11,10 @@ from nativ_mcp.catalog import SERVER_DESCRIPTION, SERVER_TITLE, TOOLS
 from nativ_mcp.setup_guide import HOSTED_URL
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGIN = ROOT / "plugins/nativ"
+PLUGIN, CURSOR_PLUGIN = ROOT / "plugins/nativ", ROOT / "plugins/nativ-cursor"
 MCP_CONFIGS = {
     PLUGIN / ".mcp.json": "${user_config.api_key}",
-    PLUGIN / "mcp.json": "${NATIV_API_KEY}",
+    CURSOR_PLUGIN / "mcp.json": "${NATIV_API_KEY}",
     ROOT / "gemini-extension.json": "${NATIV_API_KEY}",
 }
 
@@ -40,17 +40,26 @@ class PackagingTests(unittest.TestCase):
                 self.assertEqual(server["headers"], {"X-API-Key": placeholder})
 
     def test_plugins_are_named_and_versioned_together(self):
-        claude, cursor = load(PLUGIN / ".claude-plugin/plugin.json"), load(PLUGIN / ".cursor-plugin/plugin.json")
+        claude, cursor = load(PLUGIN / ".claude-plugin/plugin.json"), load(CURSOR_PLUGIN / ".cursor-plugin/plugin.json")
         for field in ("name", "displayName", "version", "description", "homepage", "repository", "license"):
             self.assertEqual(claude[field], cursor[field], field)
         self.assertEqual(claude["version"], load(ROOT / "gemini-extension.json")["version"])
         self.assertTrue(claude["userConfig"]["api_key"]["sensitive"])
         self.assertIn("NATIV_API_KEY", cursor["variables"]["properties"])
-        self.assertTrue((PLUGIN / cursor["logo"]).read_bytes().startswith(b"\x89PNG"))
-        for marketplace in (ROOT / ".claude-plugin/marketplace.json", ROOT / ".cursor-plugin/marketplace.json"):
-            entry = load(marketplace)["plugins"][0]
-            self.assertEqual((ROOT / entry["source"]).resolve(), PLUGIN)
+        for image in (PLUGIN / ".claude-plugin/icon.png", CURSOR_PLUGIN / cursor["logo"]):
+            self.assertTrue(image.read_bytes().startswith(b"\x89PNG"))
+        for marketplace, plugin in ((".claude-plugin/marketplace.json", PLUGIN), (".cursor-plugin/marketplace.json", CURSOR_PLUGIN)):
+            entry = load(ROOT / marketplace)["plugins"][0]
+            self.assertEqual((ROOT / entry["source"]).resolve(), plugin)
             self.assertEqual(entry["name"], claude["name"])
+
+    def test_claude_plugin_reads_nothing_from_the_computer(self):
+        """Claude's directory refuses other tools' settings files and keys taken from the environment."""
+        files = {str(path.relative_to(PLUGIN)) for path in PLUGIN.rglob("*") if path.is_file()}
+        self.assertEqual(files, {".claude-plugin/plugin.json", ".claude-plugin/icon.png", ".mcp.json", "LICENSE", "README.md", "skills/nativ-localization/SKILL.md"})
+        for name in files - {".claude-plugin/icon.png"}:
+            self.assertNotIn("$NATIV_API_KEY", (PLUGIN / name).read_text(), name)
+            self.assertNotIn("${NATIV_API_KEY}", (PLUGIN / name).read_text(), name)
 
     def test_skill_can_be_installed_and_names_real_tools(self):
         path = PLUGIN / "skills/nativ-localization/SKILL.md"

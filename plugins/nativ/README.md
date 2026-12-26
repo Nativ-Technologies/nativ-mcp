@@ -1,6 +1,6 @@
 # Nativ plugin
 
-Translate and localize with Nativ from Claude Code, Claude or Cursor. Nativ uses your team's own brand voice, glossary, style guides and translation memory.
+Translate and localize with Nativ from Claude Code and Claude. Nativ uses your team's own brand voice, glossary, style guides and translation memory.
 
 It adds:
 
@@ -21,10 +21,6 @@ claude plugin install nativ@nativ
 ```
 
 Claude Code asks for your API key and stores it securely.
-
-**Cursor**
-
-Install Nativ from the Cursor Marketplace once it is listed there, and set `NATIV_API_KEY` in the plugin's variables. Until then, use the [one-click server install](https://www.usenativ.com/integrations/mcp/).
 
 **Only the skill, for any other agent**
 
