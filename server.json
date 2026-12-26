@@ -6,13 +6,38 @@
     "url": "https://github.com/Nativ-Technologies/nativ-mcp",
     "source": "github"
   },
-  "version": "0.6.0",
+  "version": "0.6.1",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "nativ-mcp",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "NATIV_API_KEY",
+          "description": "Your Nativ API key. Create one at https://dashboard.usenativ.com/settings?tab=api-keys",
+          "isRequired": true,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "NATIV_API_URL",
+          "description": "Optional custom API URL (defaults to https://api.usenativ.com)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        }
+      ]
+    },
+    {
+      "registryType": "npm",
+      "identifier": "nativ-mcp",
+      "version": "0.6.1",
+      "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
       },
@@ -41,8 +66,8 @@
       "headers": [
         {
           "name": "X-API-Key",
-          "description": "Your Nativ API key. Create one at https://dashboard.usenativ.com/settings?tab=api-keys",
-          "isRequired": true,
+          "description": "Optional. Without a key, your app asks you to sign in to Nativ. Create a key at https://dashboard.usenativ.com/settings?tab=api-keys",
+          "isRequired": false,
           "isSecret": true,
           "placeholder": "nativ_..."
         }
