@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "nativ",
   "displayName": "Nativ",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Translate and localize text, app strings, images, video and subtitles in your team's brand voice, with your glossary, style guides and translation memory.",
   "author": {
     "name": "Nativ Technologies, Inc.",

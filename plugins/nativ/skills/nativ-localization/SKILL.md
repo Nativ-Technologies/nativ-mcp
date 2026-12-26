@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs a Nativ API key and either the Nativ MCP server or network access to mcp.usenativ.com.
 metadata:
   author: Nativ Technologies, Inc.
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Localize with Nativ
@@ -85,30 +85,16 @@ Languages have different plural forms. For ICU plurals, translate the text of ea
 
 ## Connect
 
-Ask the user to create a key at https://dashboard.usenativ.com/settings?tab=api-keys and to put it in the `NATIV_API_KEY` environment variable or the client's own settings, not in the chat.
-
-```bash
-# Claude Code
-claude mcp add --transport http nativ https://mcp.usenativ.com/mcp --header "X-API-Key: $NATIV_API_KEY"
-
-# Codex
-codex mcp add nativ --url https://mcp.usenativ.com/mcp --bearer-token-env-var NATIV_API_KEY
-```
-
-For any other client, call the `nativ_setup_guide` tool, which needs no key, or read https://www.usenativ.com/integrations/mcp/.
+Ask the user to create a key at https://dashboard.usenativ.com/settings?tab=api-keys and to put it in the client's own settings, not in the chat. The steps for each client are at https://www.usenativ.com/integrations/mcp/. The `nativ_setup_guide` tool has them too, and needs no key.
 
 ## Without MCP
 
-With `NATIV_API_KEY` set, the same work runs from a shell:
+The same work runs from a shell. The commands read the user's key from the `NATIV_API_KEY` environment variable:
 
 ```bash
 npx nativ-sdk localize locales/en.json --to fr,de
 uvx nativ translate "Your next chapter starts here" --to French
 uvx nativ batch "Sign up" "Log in" --to German --context "Buttons in a web app" --shared-context --json
-
-curl -s https://mcp.usenativ.com/tools/translate_batch \
-  -H "X-API-Key: $NATIV_API_KEY" -H "Content-Type: application/json" \
-  -d '{"texts": ["Sign up", "Log in"], "target_language": "German"}'
 ```
 
-Every tool has a matching `POST https://mcp.usenativ.com/tools/<tool name>`. The schema is at https://mcp.usenativ.com/json-openapi.json.
+Every tool also has a matching `POST https://mcp.usenativ.com/tools/<tool name>`, with a JSON body and the key in an `X-API-Key` header. The schema is at https://mcp.usenativ.com/json-openapi.json.

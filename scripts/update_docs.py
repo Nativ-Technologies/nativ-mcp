@@ -16,6 +16,7 @@ from nativ_mcp.catalog import SERVER_DESCRIPTION, SERVER_TITLE, TOOLS, TOOLSETS 
 
 START, END = "<!-- tools:start -->", "<!-- tools:end -->"
 SKILL = Path("skills/nativ-localization/SKILL.md")
+PLUGIN, CURSOR_PLUGIN = Path("plugins/nativ"), Path("plugins/nativ-cursor")
 MARKS = {"read": "", "generate": "", "save": "Saves", "change": "Changes", "delete": "Deletes"}
 
 
@@ -36,11 +37,13 @@ def expected() -> dict[Path, str]:
     readme = f"{before}{START}\n{tool_tables()}\n{END}{after}"
     server = json.loads((ROOT / "server.json").read_text())
     server["title"], server["description"] = SERVER_TITLE, SERVER_DESCRIPTION
+    skill = (ROOT / PLUGIN / SKILL).read_text()
     return {
         Path("README.md"): readme,
         Path("npm/README.md"): readme,
         Path("server.json"): json.dumps(server, indent=2, ensure_ascii=False) + "\n",
-        SKILL: (ROOT / "plugins/nativ" / SKILL).read_text(),
+        SKILL: skill,
+        CURSOR_PLUGIN / SKILL: skill,
     }
 
 

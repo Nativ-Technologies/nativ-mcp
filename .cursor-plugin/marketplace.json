@@ -11,7 +11,7 @@
   "plugins": [
     {
       "name": "nativ",
-      "source": "./plugins/nativ",
+      "source": "./plugins/nativ-cursor",
       "description": "Translate and localize text, app strings, images, video and subtitles in your team's brand voice."
     }
   ]

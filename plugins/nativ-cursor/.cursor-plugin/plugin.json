@@ -1,0 +1,35 @@
+{
+  "name": "nativ",
+  "displayName": "Nativ",
+  "version": "1.0.1",
+  "description": "Translate and localize text, app strings, images, video and subtitles in your team's brand voice, with your glossary, style guides and translation memory.",
+  "author": {
+    "name": "Nativ Technologies, Inc.",
+    "email": "founders@usenativ.com"
+  },
+  "homepage": "https://www.usenativ.com/integrations/mcp/",
+  "repository": "https://github.com/Nativ-Technologies/nativ-mcp",
+  "license": "MIT",
+  "logo": "assets/logo.png",
+  "keywords": [
+    "localization",
+    "translation",
+    "culturalization",
+    "i18n",
+    "dubbing",
+    "subtitles",
+    "brand-voice"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "variables": {
+    "type": "object",
+    "properties": {
+      "NATIV_API_KEY": {
+        "type": "string",
+        "description": "Nativ API key. Create one in the Nativ dashboard under Settings, API Keys."
+      }
+    },
+    "required": ["NATIV_API_KEY"]
+  }
+}
