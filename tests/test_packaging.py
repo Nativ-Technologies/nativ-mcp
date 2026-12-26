@@ -9,9 +9,12 @@ from pathlib import Path
 from nativ_mcp import __version__
 from nativ_mcp.catalog import SERVER_DESCRIPTION, SERVER_TITLE, TOOLS
 from nativ_mcp.setup_guide import HOSTED_URL
+from nativ_mcp.sign_in import CLAUDE_PATH, CLAUDE_TOOLS
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN, CURSOR_PLUGIN = ROOT / "plugins/nativ", ROOT / "plugins/nativ-cursor"
+DIRECTORY_PLUGIN = ROOT / "plugins/nativ-directory"  # The one in Anthropic's plugin directory.
+PLUGIN_FILES = {".claude-plugin/plugin.json", ".claude-plugin/icon.png", ".mcp.json", "LICENSE", "README.md", "skills/nativ-localization/SKILL.md"}
 MCP_CONFIGS = {
     PLUGIN / ".mcp.json": "${user_config.api_key}",
     CURSOR_PLUGIN / "mcp.json": "${NATIV_API_KEY}",
@@ -55,14 +58,33 @@ class PackagingTests(unittest.TestCase):
 
     def test_claude_plugin_reads_nothing_from_the_computer(self):
         """Claude's directory refuses other tools' settings files and keys taken from the environment."""
-        files = {str(path.relative_to(PLUGIN)) for path in PLUGIN.rglob("*") if path.is_file()}
-        self.assertEqual(files, {".claude-plugin/plugin.json", ".claude-plugin/icon.png", ".mcp.json", "LICENSE", "README.md", "skills/nativ-localization/SKILL.md"})
-        for name in files - {".claude-plugin/icon.png"}:
-            self.assertNotIn("$NATIV_API_KEY", (PLUGIN / name).read_text(), name)
-            self.assertNotIn("${NATIV_API_KEY}", (PLUGIN / name).read_text(), name)
+        for plugin in (PLUGIN, DIRECTORY_PLUGIN):
+            self.assertEqual({str(path.relative_to(plugin)) for path in plugin.rglob("*") if path.is_file()}, PLUGIN_FILES)
+            for name in PLUGIN_FILES - {".claude-plugin/icon.png"}:
+                self.assertNotIn("$NATIV_API_KEY", (plugin / name).read_text(), name)
+                self.assertNotIn("${NATIV_API_KEY}", (plugin / name).read_text(), name)
+
+    def test_directory_plugin_keeps_to_the_directory_rules(self):
+        """Sign-in instead of a key, no AI images, video or audio, and nothing that runs outside the server."""
+        manifest, full = load(DIRECTORY_PLUGIN / ".claude-plugin/plugin.json"), load(PLUGIN / ".claude-plugin/plugin.json")
+        for field in ("name", "displayName", "author", "repository", "license", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"):
+            self.assertEqual(manifest[field], full[field], field)
+        self.assertNotIn("userConfig", manifest)
+        address = HOSTED_URL.removesuffix("/mcp") + CLAUDE_PATH
+        self.assertEqual(load(DIRECTORY_PLUGIN / ".mcp.json"), {"mcpServers": {"nativ": {"type": "http", "url": address}}})
+        for name in PLUGIN_FILES - {".claude-plugin/icon.png", "LICENSE"}:
+            text = (DIRECTORY_PLUGIN / name).read_text()
+            self.assertNotRegex(text, r"(?i)\b(npx|uvx|pip|curl|bash|dub|dubbing|voice-over|clone)\b", name)
+        skill, readme = ((DIRECTORY_PLUGIN / name).read_text() for name in ("skills/nativ-localization/SKILL.md", "README.md"))
+        self.assertIn(f'version: "{manifest["version"]}"', skill)
+        self.assertIn(f"{len(CLAUDE_TOOLS)} tools", readme)
 
     def test_skill_can_be_installed_and_names_real_tools(self):
-        path = PLUGIN / "skills/nativ-localization/SKILL.md"
+        for plugin, tools in ((PLUGIN, TOOLS), (DIRECTORY_PLUGIN, CLAUDE_TOOLS)):
+            with self.subTest(plugin=plugin.name):
+                self.check_skill(plugin / "skills/nativ-localization/SKILL.md", tools)
+
+    def check_skill(self, path, tools):
         text = path.read_text()
         header, body = re.match(r"---\n(.*?)\n---\n(.*)", text, re.S).groups()
         name = re.search(r"^name: (.+)$", header, re.M).group(1)
@@ -74,7 +96,7 @@ class PackagingTests(unittest.TestCase):
         self.assertLess(len(body.splitlines()), 500)
         fields = {"output_format", "max_characters", "speaker_id", "video_id", "stem_id", "output_path"}
         for word in re.findall(r"`([a-z]+(?:_[a-z]+)+)`", body):
-            self.assertIn(word, set(TOOLS) | fields)
+            self.assertIn(word, set(tools) | fields)
         self.assertNotRegex(text, r"nativ_[A-Za-z0-9]{16,}")
 
     def test_registry_entry_says_what_nativ_does(self):

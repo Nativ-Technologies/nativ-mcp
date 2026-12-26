@@ -62,9 +62,11 @@ claude mcp add nativ --env NATIV_API_KEY=$NATIV_API_KEY -- npx -y nativ-mcp
 
 Run `/mcp` to check the connection.""",
     "claude-desktop": """\
-## Claude Desktop
+## Claude Desktop, and Claude on the web or a phone
 
-Open Settings, Developer, Edit Config. The file is `~/Library/Application Support/Claude/claude_desktop_config.json` on a Mac and `%APPDATA%\\Claude\\claude_desktop_config.json` on Windows. Add this, then restart Claude:
+To sign in without an API key: open Plugins, choose Add, then Add custom connector, and enter `https://mcp.usenativ.com/claude/mcp`. On Team and Enterprise plans an owner adds it first. Then connect it and sign in with a Nativ admin or maintainer account. This connection has no tools that make images, video or audio.
+
+For every tool, and for files on this computer, add the local server in Claude Desktop. Open Settings, then Desktop app, then Manage next to Extensions. Under Local MCP servers, choose Edit config. On a Mac the file is `~/Library/Application Support/Claude/claude_desktop_config.json`. Add this, then restart Claude:
 
 ```json
 {

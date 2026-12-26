@@ -11,6 +11,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
+from mcp.server.mcpserver.tools import Tool
 from mcp.types import Icon
 
 from nativ_mcp import __version__
@@ -29,6 +30,11 @@ CLAUDE_TOOLS = (
     "get_languages", "get_brand_voice", "get_style_guides", "get_combined_prompt",
     "extract_image_text", "check_image_cultural_fit", "localize_subtitles", "parse_subtitle",
 )
+# The catalogue's wording points to tools that this connection does not have.
+CLAUDE_WORDING = {
+    "get_style_guides": ("Use list_style_guides for full text and IDs.", "get_combined_prompt returns the full text of those that are on."),
+    "localize_subtitles": ("; use upload_subtitle when edits need saving and review.", "."),
+}
 CLAUDE_INSTRUCTIONS = """\
 Nativ localizes content using a team's own brand voice, glossary, style guides and translation memory. Use these tools to translate, localize (localise), transcreate or culturalize marketing copy, UI strings and i18n files; to translate subtitles or captions; to read the words in an image; or to check an image for cultural problems before it runs in a market.
 
@@ -85,11 +91,20 @@ async def token_owner(client: httpx.AsyncClient, token: str, resource: str) -> s
     return str(record.get("user_id") or "") or None
 
 
+def claude_tools() -> list[Tool]:
+    tools = []
+    for tool in build_tools(CLAUDE_TOOLS):
+        description = tool.description.replace(*CLAUDE_WORDING.get(tool.name, ("", "")), 1)
+        # The directory looks for the title among the annotations too.
+        tools.append(tool.model_copy(update={"description": description, "annotations": tool.annotations.model_copy(update={"title": tool.title})}))
+    return tools
+
+
 def create_claude_server() -> NativServer:
     from nativ_mcp import server  # noqa: F401  Registers every tool first.
 
     return NativServer(
         SERVER_NAME, title=SERVER_TITLE, description=SERVER_DESCRIPTION, instructions=CLAUDE_INSTRUCTIONS,
         website_url=SERVER_WEBSITE, icons=[Icon(src=SERVER_ICON, mime_type="image/png", sizes=["180x180"])],
-        version=__version__, middleware=[tool_progress], tools=build_tools(CLAUDE_TOOLS),
+        version=__version__, middleware=[tool_progress], tools=claude_tools(),
     )

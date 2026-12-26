@@ -76,7 +76,7 @@ Before version 0.6.0 every one of these was a plain 502 on the JSON API.
 
 On at `mcp.usenativ.com` since 26 December 2026. `NATIV_MCP_SIGN_IN=1 bash deploy.sh` turns it on for a deployment, and `NATIV_MCP_SIGN_IN=0` turns it off. Later deployments keep the setting. While it is off, only API keys work and nothing below exists. It needs a Nativ API that serves `/oauth/mcp`.
 
-People sign in with the email and password of a Nativ admin or maintainer. Accounts with two-step sign-in, and accounts that sign in with Google and have no password, still need an API key.
+Admins and maintainers of a Nativ workspace sign in with their Nativ password, Google or GitHub. If the account or the team uses two-step sign-in, the page also asks for the code from the authenticator app.
 
 | Address | Made for | Tools |
 | --- | --- | --- |

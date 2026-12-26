@@ -45,6 +45,16 @@ Registry metadata 0.5.3 gives the listing a title and description that say what 
 
 Registry metadata 0.6.0 points to the released Python 0.6.0 package.
 
+## Plugins
+
+| Folder | Who installs it | Connects with |
+| --- | --- | --- |
+| `plugins/nativ` | People who add this repository as a marketplace in Claude Code | An API key, every tool |
+| `plugins/nativ-directory` | People who find Nativ in Anthropic's plugin directory | Sign-in, 12 tools |
+| `plugins/nativ-cursor` | Cursor users | An API key, every tool |
+
+Anthropic's directory does not accept plugins that generate images, video or audio with AI, that send an API key in a header, or that run programs outside their server. So its plugin uses `https://mcp.usenativ.com/claude/mcp`, and its skill has no terminal commands. The directory follows `main` and checks it every six hours. Raise the plugin's version when you change it.
+
 ## Releasing the packages
 
 A GitHub release publishes `nativ-mcp` to PyPI and then to npm, through `.github/workflows/publish.yml`. PyPI and npm trust that workflow, so there are no tokens. The tag, `pyproject.toml` and `npm/package.json` must have the same version. Afterwards, set the new versions in `server.json`.

@@ -136,7 +136,9 @@ class SignInTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual([tool["name"] for tool in tools], list(sign_in.CLAUDE_TOOLS))
             for tool in tools:
                 self.assertTrue(tool["title"])
+                self.assertEqual(tool["annotations"]["title"], tool["title"])
                 self.assertIn("destructiveHint", tool["annotations"])
+                self.assertFalse([name for name in set(TOOLS) - set(sign_in.CLAUDE_TOOLS) if name in json.dumps(tool)], tool["name"])
                 self.assertLessEqual(len(tool["name"]), 64)
             for name in ("localize_image", "synthesize_audio", "clone_voice", "preview_voice", "localize_video_dialogue", "delete_style_guide"):
                 answer = (await hosted.rpc("/claude/mcp", "tools/call", {"name": name, "arguments": {}}, **bearer("nat_claude"))).json()

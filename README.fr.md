@@ -42,9 +42,21 @@ claude plugin marketplace add Nativ-Technologies/nativ-mcp
 claude plugin install nativ@nativ
 ```
 
-### Claude Desktop
+### Claude sur le web, sur ordinateur ou sur téléphone
 
-Ouvrez les réglages, puis Développeur et Modifier la configuration, et ajoutez :
+Connectez-vous à votre compte, sans clé API. Dans Claude, ouvrez les plugins, ajoutez un connecteur personnalisé et saisissez cette adresse :
+
+```text
+https://mcp.usenativ.com/claude/mcp
+```
+
+Avec les offres Team et Enterprise, un propriétaire de l'organisation l'ajoute d'abord. Connectez-le ensuite avec un compte Nativ administrateur ou responsable.
+
+Cette connexion traduit les textes, les chaînes d'application et les sous-titres, utilise votre mémoire de traduction, lit le texte des images et repère les problèmes culturels. Elle ne crée ni image, ni vidéo, ni audio. Pour cela, utilisez Claude Code ou le serveur local ci-dessous.
+
+### Claude Desktop, avec les fichiers de votre ordinateur
+
+Ouvrez les réglages, puis la page de l'application de bureau et la gestion des extensions. Sous les serveurs MCP locaux, modifiez la configuration et ajoutez :
 
 ```json
 {

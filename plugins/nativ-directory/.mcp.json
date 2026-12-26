@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "nativ": {
+      "type": "http",
+      "url": "https://mcp.usenativ.com/claude/mcp"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "nativ",
+  "displayName": "Nativ",
+  "version": "1.0.0",
+  "description": "Translate and localize text, app strings and subtitles in your team's brand voice, with your glossary, style guides and translation memory. Check images for cultural problems before a launch.",
+  "author": {
+    "name": "Nativ Technologies, Inc.",
+    "email": "founders@usenativ.com",
+    "url": "https://www.usenativ.com"
+  },
+  "homepage": "https://www.usenativ.com/integrations/claude/",
+  "repository": "https://github.com/Nativ-Technologies/nativ-mcp",
+  "license": "MIT",
+  "documentationUrl": "https://www.usenativ.com/integrations/claude/",
+  "supportUrl": "https://www.usenativ.com/support/",
+  "privacyPolicyUrl": "https://www.usenativ.com/legal/privacy-policy/",
+  "termsOfServiceUrl": "https://www.usenativ.com/legal/terms-of-service/",
+  "keywords": [
+    "localization",
+    "localisation",
+    "translation",
+    "culturalization",
+    "transcreation",
+    "i18n",
+    "l10n",
+    "subtitles",
+    "captions",
+    "brand-voice",
+    "glossary",
+    "translation-memory"
+  ]
+}
