@@ -12,7 +12,10 @@
   "homepage": "https://www.usenativ.com/integrations/mcp/",
   "repository": "https://github.com/Nativ-Technologies/nativ-mcp",
   "license": "MIT",
+  "documentationUrl": "https://www.usenativ.com/integrations/claude/",
+  "supportUrl": "https://www.usenativ.com/support/",
   "privacyPolicyUrl": "https://www.usenativ.com/legal/privacy-policy/",
+  "termsOfServiceUrl": "https://www.usenativ.com/legal/terms-of-service/",
   "keywords": [
     "localization",
     "localisation",
