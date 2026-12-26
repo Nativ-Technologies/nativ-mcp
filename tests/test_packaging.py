@@ -70,6 +70,7 @@ class PackagingTests(unittest.TestCase):
         for field in ("name", "displayName", "author", "repository", "license", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"):
             self.assertEqual(manifest[field], full[field], field)
         self.assertNotIn("userConfig", manifest)
+        self.assertTrue((DIRECTORY_PLUGIN / manifest["icon"]).read_bytes().startswith(b"\x89PNG"))
         address = HOSTED_URL.removesuffix("/mcp") + CLAUDE_PATH
         self.assertEqual(load(DIRECTORY_PLUGIN / ".mcp.json"), {"mcpServers": {"nativ": {"type": "http", "url": address}}})
         for name in PLUGIN_FILES - {".claude-plugin/icon.png", "LICENSE"}:

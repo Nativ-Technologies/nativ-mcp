@@ -28,7 +28,8 @@ gcloud iam service-accounts add-iam-policy-binding "$MCP_ACCOUNT" --project "$MC
 # Also retrieve the existing URL when updating a deployment.
 MCP_RUN_HOST="$(gcloud run services describe nativ-backend --project "$MCP_PROJECT" --region "$MCP_REGION" --format='value(status.url)' | sed "s|https://nativ-backend-|${MCP_SERVICE}-|")"
 MCP_PROJECT_NUMBER="$(gcloud projects describe "$MCP_PROJECT" --format='value(projectNumber)')"
-MCP_RUN_HOST="${MCP_RUN_HOST},${MCP_SERVICE}-${MCP_PROJECT_NUMBER}.${MCP_REGION}.run.app"
+# A new version tagged "next" can be checked at its own address before it goes live.
+MCP_RUN_HOST="${MCP_RUN_HOST},${MCP_SERVICE}-${MCP_PROJECT_NUMBER}.${MCP_REGION}.run.app,next---${MCP_RUN_HOST}"
 MCP_ENV="NATIV_API_URL=https://api.usenativ.com|NATIV_MCP_PUBLIC_URL=${MCP_PUBLIC_URL}|NATIV_MCP_ALLOWED_HOSTS=${MCP_RUN_HOST}|NATIV_MCP_OUTPUT_BUCKET=${MCP_BUCKET}|NATIV_MCP_SIGNING_ACCOUNT=${MCP_ACCOUNT}"
 # Sign-in needs the matching backend release. See docs/hosting.md.
 if [[ -n "${NATIV_MCP_SIGN_IN:-}" ]]; then

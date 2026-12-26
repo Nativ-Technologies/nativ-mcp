@@ -244,11 +244,12 @@ bash deploy.sh
 ```
 
 The service sends its traffic to one named revision, so a new deployment gets no
-traffic by itself. Give it a tag, check it at the address the command prints,
-then switch. Switching back to the old name is the way back.
+traffic by itself. Give it the tag `next`, check it at the address the command
+prints, then switch. The server refuses other tags, because it only answers on
+host names it knows. Switching back to the old name is the way back.
 
 ```bash
-gcloud run services update-traffic nativ-mcp --project nativ-backend --region us-central1 --set-tags candidate=NEW_REVISION
+gcloud run services update-traffic nativ-mcp --project nativ-backend --region us-central1 --update-tags next=NEW_REVISION
 gcloud run services update-traffic nativ-mcp --project nativ-backend --region us-central1 --to-revisions NEW_REVISION=100
 ```
 

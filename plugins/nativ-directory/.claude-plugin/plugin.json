@@ -12,6 +12,7 @@
   "homepage": "https://www.usenativ.com/integrations/claude/",
   "repository": "https://github.com/Nativ-Technologies/nativ-mcp",
   "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://www.usenativ.com/integrations/claude/",
   "supportUrl": "https://www.usenativ.com/support/",
   "privacyPolicyUrl": "https://www.usenativ.com/legal/privacy-policy/",
