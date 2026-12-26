@@ -74,7 +74,9 @@ Before version 0.6.0 every one of these was a plain 502 on the JSON API.
 
 ### Signing in instead of using a key
 
-Set `NATIV_MCP_SIGN_IN=1` after the matching Nativ API release is live. Until then only API keys work and nothing below exists. To turn it on, deploy with `NATIV_MCP_SIGN_IN=1 bash deploy.sh`. Later deployments keep the setting. To turn it off, deploy with `NATIV_MCP_SIGN_IN=0`.
+On at `mcp.usenativ.com` since 26 December 2026. `NATIV_MCP_SIGN_IN=1 bash deploy.sh` turns it on for a deployment, and `NATIV_MCP_SIGN_IN=0` turns it off. Later deployments keep the setting. While it is off, only API keys work and nothing below exists. It needs a Nativ API that serves `/oauth/mcp`.
+
+People sign in with the email and password of a Nativ admin or maintainer. Accounts with two-step sign-in, and accounts that sign in with Google and have no password, still need an API key.
 
 | Address | Made for | Tools |
 | --- | --- | --- |
@@ -239,6 +241,15 @@ alongside these timings before increasing instance size.
 uv sync --extra hosted
 uv run python -m unittest discover -s tests
 bash deploy.sh
+```
+
+The service sends its traffic to one named revision, so a new deployment gets no
+traffic by itself. Give it a tag, check it at the address the command prints,
+then switch. Switching back to the old name is the way back.
+
+```bash
+gcloud run services update-traffic nativ-mcp --project nativ-backend --region us-central1 --set-tags candidate=NEW_REVISION
+gcloud run services update-traffic nativ-mcp --project nativ-backend --region us-central1 --to-revisions NEW_REVISION=100
 ```
 
 After deployment, set `NATIV_API_KEY` for a test account and verify the service:

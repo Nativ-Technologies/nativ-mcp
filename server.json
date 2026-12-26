@@ -6,12 +6,12 @@
     "url": "https://github.com/Nativ-Technologies/nativ-mcp",
     "source": "github"
   },
-  "version": "0.5.3",
+  "version": "0.6.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "nativ-mcp",
-      "version": "0.5.2",
+      "version": "0.6.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

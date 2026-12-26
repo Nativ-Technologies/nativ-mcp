@@ -41,4 +41,10 @@ Registry metadata 0.5.1 adds Nativ’s display title, the existing public 180px 
 
 ## Wording update
 
-Registry metadata 0.5.3 gives the listing a title and description that say what Nativ does, because directories and assistants search that text. It still points to the released Python 0.5.2 package. `scripts/update_docs.py` keeps both fields equal to `src/nativ_mcp/catalog.py`. After `nativ-mcp` 0.6.0 is on PyPI, set the package version to 0.6.0 and the registry version to 0.6.0.
+Registry metadata 0.5.3 gives the listing a title and description that say what Nativ does, because directories and assistants search that text. `scripts/update_docs.py` keeps both fields equal to `src/nativ_mcp/catalog.py`.
+
+Registry metadata 0.6.0 points to the released Python 0.6.0 package.
+
+## Releasing the packages
+
+A GitHub release publishes `nativ-mcp` to PyPI and then to npm, through `.github/workflows/publish.yml`. PyPI and npm trust that workflow, so there are no tokens. The tag, `pyproject.toml` and `npm/package.json` must have the same version. Afterwards, set the new versions in `server.json`.
