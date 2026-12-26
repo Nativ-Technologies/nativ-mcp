@@ -47,6 +47,7 @@ These need no key, allow any origin and never read an account:
 | `/mcp/server-card` | MCP server card: name, endpoint and required header |
 | `/.well-known/ai-catalog.json` | AI catalogue that points to the card |
 | `/.well-known/mcp/server-card.json`, `/.well-known/mcp.json` | The same card, where older scanners look |
+| `/.well-known/glama.json` | Shows the Glama directory that Nativ runs this server. Keep it published |
 | `/json-openapi.json`, `/openapi.json` | Schemas for the JSON tools API and the REST API |
 
 ### Loading part of the catalogue

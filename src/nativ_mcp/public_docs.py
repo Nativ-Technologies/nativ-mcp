@@ -27,8 +27,13 @@ CARD_TYPE = "application/mcp-server-card+json"
 CATALOG_TYPE = "application/ai-catalog+json"
 PATHS = frozenset({
     "/", "/llms.txt", "/robots.txt", "/favicon.ico", "/mcp/server-card", "/.well-known/ai-catalog.json",
-    "/.well-known/mcp/server-card.json", "/.well-known/mcp.json",
+    "/.well-known/mcp/server-card.json", "/.well-known/mcp.json", "/.well-known/glama.json",
 })
+# Shows the Glama directory that Nativ runs this server. It is public, not a secret.
+GLAMA_CLAIM = {
+    "$schema": "https://glama.ai/mcp/schemas/connector.json",
+    "claim": "glama_claim_vWttdenuzgnzhIKy13WOZuuytLuSFArR",
+}
 
 
 def server_card(public_url: str, sign_in: bool = False) -> dict[str, Any]:
@@ -145,4 +150,5 @@ def routes(public_url: str, sign_in: bool = False) -> list[Route]:
         Route("/.well-known/mcp/server-card.json", static(card, CARD_TYPE), methods=methods),
         Route("/.well-known/mcp.json", static(card, CARD_TYPE), methods=methods),
         Route("/.well-known/ai-catalog.json", static(ai_catalog(public_url), CATALOG_TYPE), methods=methods),
+        Route("/.well-known/glama.json", static(GLAMA_CLAIM, "application/json"), methods=methods),
     ]

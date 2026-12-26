@@ -327,6 +327,7 @@ class PublicSurfaceTests(unittest.IsolatedAsyncioTestCase):
             "/": "text/markdown", "/llms.txt": "text/plain", "/robots.txt": "text/plain",
             "/mcp/server-card": "application/mcp-server-card+json", "/.well-known/mcp/server-card.json": "application/mcp-server-card+json",
             "/.well-known/mcp.json": "application/mcp-server-card+json", "/.well-known/ai-catalog.json": "application/ai-catalog+json",
+            "/.well-known/glama.json": "application/json",
         }
         for path, content_type in types.items():
             with self.subTest(path=path):
