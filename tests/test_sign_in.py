@@ -14,6 +14,7 @@ from nativ_mcp.runtime import hosted_request
 from nativ_mcp.server import _get_client
 
 FULL = "https://mcp.usenativ.com/mcp"
+CONNECT = "https://mcp.usenativ.com/connect/mcp"
 CLAUDE = "https://mcp.usenativ.com/claude/mcp"
 PLUGIN = "https://mcp.usenativ.com/chatgpt/mcp"
 
@@ -23,7 +24,7 @@ class Hosted:
 
     def __init__(self, **environment):
         self.environment = {"NATIV_MCP_PUBLIC_URL": FULL, **environment}
-        self.tokens = {"nat_full": FULL, "nat_claude": CLAUDE, "nat_plugin": PLUGIN}
+        self.tokens = {"nat_full": FULL, "nat_connect": CONNECT, "nat_claude": CLAUDE, "nat_plugin": PLUGIN}
         self.calls = []
 
     async def api(self, request):
@@ -75,7 +76,9 @@ class SignInTests(unittest.IsolatedAsyncioTestCase):
     async def test_everything_is_off_until_it_is_switched_on(self):
         async with Hosted() as hosted:
             self.assertIn((await hosted.http.get("/.well-known/oauth-protected-resource/mcp")).status_code, (401, 404))
-            self.assertIn((await hosted.rpc("/claude/mcp", "tools/list", **bearer("nat_claude"))).status_code, (401, 404))
+            for path, token in (("/claude/mcp", "nat_claude"), ("/connect/mcp", "nat_connect")):
+                self.assertIn((await hosted.rpc(path, "tools/list", **bearer(token))).status_code, (401, 404))
+                self.assertIn((await hosted.http.get(f"/.well-known/oauth-protected-resource{path}")).status_code, (401, 404))
             refused = await hosted.rpc("/mcp", "tools/list", **bearer("nat_full"))
             self.assertEqual(refused.status_code, 401)
             self.assertNotIn("www-authenticate", refused.headers)
@@ -84,7 +87,7 @@ class SignInTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_each_address_says_where_to_sign_in(self):
         async with Hosted(NATIV_MCP_SIGN_IN="1") as hosted:
-            for resource, path in ((FULL, "/mcp"), (CLAUDE, "/claude/mcp")):
+            for resource, path in ((FULL, "/mcp"), (CONNECT, "/connect/mcp"), (CLAUDE, "/claude/mcp")):
                 refused = await hosted.rpc(path, "tools/call", {"name": "get_languages", "arguments": {}})
                 self.assertEqual(refused.status_code, 401)
                 where = refused.headers["www-authenticate"].split('resource_metadata="')[1].split('"')[0]
@@ -103,7 +106,8 @@ class SignInTests(unittest.IsolatedAsyncioTestCase):
     async def test_a_sign_in_works_on_its_own_address_only(self):
         async with Hosted(NATIV_MCP_SIGN_IN="1") as hosted:
             for path, token, expected in (
-                ("/mcp", "nat_full", 200), ("/claude/mcp", "nat_claude", 200), ("/chatgpt/mcp", "nat_plugin", 200),
+                ("/mcp", "nat_full", 200), ("/connect/mcp", "nat_connect", 200), ("/claude/mcp", "nat_claude", 200), ("/chatgpt/mcp", "nat_plugin", 200),
+                ("/connect/mcp", "nat_full", 401), ("/mcp", "nat_connect", 401), ("/connect/mcp", "nat_claude", 401), ("/connect/mcp", "nat_outage", 503),
                 ("/mcp", "nat_claude", 401), ("/mcp", "nat_plugin", 401), ("/claude/mcp", "nat_full", 401), ("/claude/mcp", "nat_plugin", 401),
                 ("/chatgpt/mcp", "nat_claude", 401), ("/mcp", "nat_unknown", 401), ("/mcp", "nat_" + "x" * 600, 401), ("/mcp", "nat_outage", 503),
             ):
@@ -116,6 +120,23 @@ class SignInTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await hosted.http.post("/tools/get_languages", headers=bearer("nat_full"), json={})).status_code, 401)
             self.assertEqual((await hosted.rpc("/claude/mcp", "tools/list", **{"X-API-Key": "nativ_alice"})).status_code, 401)
             self.assertEqual((await hosted.rpc("/mcp", "tools/list", **{"X-API-Key": "nativ_alice"})).status_code, 200)
+
+    async def test_connect_asks_for_the_sign_in_before_anything_else(self):
+        """Many apps look for a 401 when they connect, and never offer a sign-in without one."""
+        started = {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}
+        async with Hosted(NATIV_MCP_SIGN_IN="1") as hosted:
+            for method, params in (("initialize", started), ("tools/list", {}), ("ping", {})):
+                refused = await hosted.rpc("/connect/mcp", method, params)
+                self.assertEqual(refused.status_code, 401, method)
+                self.assertIn("/.well-known/oauth-protected-resource/connect/mcp", refused.headers["www-authenticate"])
+                self.assertEqual((await hosted.rpc("/mcp", method, params)).status_code, 200, method)
+            for headers in (bearer("nat_connect"), {"X-API-Key": "nativ_alice"}):
+                answer = (await hosted.rpc("/connect/mcp", "initialize", started, **headers)).json()["result"]
+                self.assertEqual(answer["serverInfo"]["name"], "nativ")
+                tools = (await hosted.rpc("/connect/mcp", "tools/list", **headers)).json()["result"]["tools"]
+                self.assertEqual([tool["name"] for tool in tools], [tool["name"] for tool in (await hosted.rpc("/mcp", "tools/list")).json()["result"]["tools"]])
+            few = (await hosted.rpc("/connect/mcp?toolsets=text", "tools/list", **bearer("nat_connect"))).json()["result"]["tools"]
+            self.assertLess(len(few), len(tools))
 
     async def test_an_empty_key_does_not_get_in_the_way_of_signing_in(self):
         """An app that treats the key as optional can send its header with no value."""
@@ -139,9 +160,9 @@ class SignInTests(unittest.IsolatedAsyncioTestCase):
 
         async with Hosted(NATIV_MCP_SIGN_IN="1") as hosted:
             with patch("nativ_mcp.client.NativClient.get_languages", languages):
-                for path, token in (("/mcp", "nat_full"), ("/claude/mcp", "nat_claude")):
+                for path, token in (("/mcp", "nat_full"), ("/connect/mcp", "nat_connect"), ("/claude/mcp", "nat_claude")):
                     self.assertEqual((await hosted.rpc(path, "tools/call", {"name": "get_languages", "arguments": {}}, **bearer(token))).status_code, 200)
-        self.assertEqual(seen, [("Bearer nat_full", None, "42"), ("Bearer nat_claude", None, "42")])
+        self.assertEqual(seen, [(f"Bearer {token}", None, "42") for token in ("nat_full", "nat_connect", "nat_claude")])
         self.assertIsNone(hosted_request.get())
 
     async def test_claude_connection_offers_only_what_its_directory_allows(self):

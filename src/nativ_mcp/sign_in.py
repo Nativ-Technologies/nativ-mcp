@@ -22,6 +22,9 @@ from nativ_mcp.registration import NativServer, build_tools
 
 SCOPE = "nativ:localize"
 CLAUDE_PATH = "/claude/mcp"
+# The same tools as /mcp, but nothing works before the sign-in. /mcp lets anyone
+# look around first, and many apps then never offer a sign-in.
+CONNECT_PATH = "/connect/mcp"
 
 # Claude's connector directory does not list tools that generate images, video
 # or audio. This connection covers the rest of the localization work.

@@ -26,6 +26,9 @@ from nativ_mcp.runtime import HostedRequest, hosted_request
 from nativ_mcp import sign_in
 
 KEY_HELP = f"Create a key at {API_KEYS_URL}. Setup steps: {SERVER_WEBSITE}"
+# AI apps and directories look around with several requests at once, each a few
+# milliseconds long. They queue this many seconds before they are turned away.
+DISCOVERY_WAIT = 10
 
 
 class APIKeyMiddleware:
@@ -36,12 +39,15 @@ class APIKeyMiddleware:
         self.security = TransportSecurityMiddleware(security)
         self.slots = asyncio.Semaphore(4)
         self.discovery_app = discovery_app
-        self.discovery_slots = asyncio.Semaphore(1)
-        # The address people can sign in to. Empty when only API keys work.
-        self.sign_in_resource = sign_in_resource
+        # Cloud Run gives an instance four requests at a time. Looking around never
+        # takes the last place, so there is room for someone with a key.
+        self.discovery_slots = asyncio.Semaphore(3)
+        # The addresses people can sign in to. Empty when only API keys work.
+        self.sign_in_resources: dict[str, str] = {}
         self.open_paths = {"/health", *PUBLIC_PATHS}
         if sign_in_resource:
-            self.open_paths |= {sign_in.metadata_path(sign_in_resource), sign_in.metadata_path(sign_in.CLAUDE_PATH)}
+            self.sign_in_resources = {"/mcp": sign_in_resource, sign_in.CONNECT_PATH: sign_in_resource.removesuffix("/mcp") + sign_in.CONNECT_PATH}
+            self.open_paths |= {sign_in.metadata_path(resource) for resource in (*self.sign_in_resources.values(), sign_in.CLAUDE_PATH)}
 
     async def __call__(self, scope: dict, receive: Any, send: Any) -> None:
         if scope["type"] != "http":
@@ -67,22 +73,27 @@ class APIKeyMiddleware:
         finally:
             request_toolsets.reset(selection)
 
-    def _refuse(self, request: Request, text: str, *, invalid: bool = False) -> JSONResponse:
-        headers = {}
-        if self.sign_in_resource and request.url.path == "/mcp":
-            headers = {"WWW-Authenticate": sign_in.challenge(self.sign_in_resource, invalid=invalid), "Cache-Control": "no-store"}
+    @staticmethod
+    def _refuse(resource: str, text: str, *, invalid: bool = False) -> JSONResponse:
+        headers = {"WWW-Authenticate": sign_in.challenge(resource, invalid=invalid), "Cache-Control": "no-store"} if resource else {}
         return JSONResponse({"error": text}, status_code=401, headers=headers)
 
     async def _serve(self, request: Request, scope: dict, receive: Any, send: Any) -> None:
-        if self.sign_in_resource and request.url.path == sign_in.CLAUDE_PATH:
+        if self.sign_in_resources and request.url.path == sign_in.CLAUDE_PATH:
             await self.app(scope, receive, send)
             return
+        resource = self.sign_in_resources.get(request.url.path, "")
+        look_around = self.discovery_app is not None
+        if resource and request.url.path == sign_in.CONNECT_PATH:
+            look_around = False
+            scope = {**scope, "path": "/mcp", "raw_path": b"/mcp"}
+            request = Request(scope, receive)
         if request.url.path in ("/openapi.json", "/json-openapi.json", "/chatgpt/mcp", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/chatgpt/mcp", "/.well-known/openai-apps-challenge"):
             await self.app(scope, receive, send)
             return
         keys = request.headers.getlist("x-api-key")
         authorization = request.headers.getlist("authorization")
-        if self.sign_in_resource:
+        if self.sign_in_resources:
             # Where a key is optional, an app may send its header with no value.
             keys = [value for value in keys if value.strip()]
             authorization = [value for value in authorization if value.strip()]
@@ -90,10 +101,10 @@ class APIKeyMiddleware:
             response = JSONResponse({"error": "Supply one API key using X-API-Key or Authorization: Bearer."}, status_code=400)
             await response(scope, receive, send)
             return
-        if not keys and not authorization and self.discovery_app is not None:
+        if not keys and not authorization and look_around:
             from nativ_mcp.discovery import dispatch_discovery
             try:
-                await asyncio.wait_for(self.discovery_slots.acquire(), timeout=0.1)
+                await asyncio.wait_for(self.discovery_slots.acquire(), timeout=DISCOVERY_WAIT)
             except asyncio.TimeoutError:
                 await JSONResponse({"error": "Discovery is busy. Retry shortly."}, status_code=429, headers={"Retry-After": "2"})(scope, receive, send)
                 return
@@ -107,22 +118,22 @@ class APIKeyMiddleware:
             scheme, _, value = authorization[0].partition(" ")
             if scheme.lower() == "bearer":
                 api_key = value.strip()
-        if self.sign_in_resource and authorization and api_key.startswith("nat_") and request.url.path == "/mcp":
+        if resource and authorization and api_key.startswith("nat_"):
             try:
-                owner = await sign_in.token_owner(self.client, api_key, self.sign_in_resource)
+                owner = await sign_in.token_owner(self.client, api_key, resource)
             except (httpx.HTTPError, ValueError):
                 await JSONResponse({"error": "Nativ sign-in is temporarily unavailable."}, status_code=503)(scope, receive, send)
                 return
             if owner is None:
-                await self._refuse(request, "The Nativ sign-in has expired. Sign in again.", invalid=True)(scope, receive, send)
+                await self._refuse(resource, "The Nativ sign-in has expired. Sign in again.", invalid=True)(scope, receive, send)
                 return
             await self._run(HostedRequest(api_key=api_key, artifact_store=self.artifact_store, authentication="oauth", identity=owner), scope, receive, send)
             return
         if not re.fullmatch(r"nativ_[A-Za-z0-9_-]{1,250}", api_key):
             text = "A Nativ API key is required in X-API-Key or Authorization: Bearer."
-            if self.sign_in_resource and request.url.path == "/mcp":
+            if resource:
                 text = "Sign in to Nativ from this app, or send a Nativ API key in X-API-Key or Authorization: Bearer."
-            await self._refuse(request, f"{text} {KEY_HELP}")(scope, receive, send)
+            await self._refuse(resource, f"{text} {KEY_HELP}")(scope, receive, send)
             return
         try:
             # Revalidate on every request so revoked/expired keys lose access
@@ -135,7 +146,7 @@ class APIKeyMiddleware:
             await response(scope, receive, send)
             return
         if verification.status_code != 200:
-            await self._refuse(request, f"Invalid or expired Nativ API key. {KEY_HELP}")(scope, receive, send)
+            await self._refuse(resource, f"Invalid or expired Nativ API key. {KEY_HELP}")(scope, receive, send)
             return
         await self._run(HostedRequest(api_key=api_key, artifact_store=self.artifact_store), scope, receive, send)
 
@@ -201,7 +212,7 @@ def create_app(*, artifact_store: Any = None, api_transport: httpx.AsyncBaseTran
                 return JSONResponse(sign_in.protected_resource(resource), headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=300"})
             return endpoint
 
-        for resource in (public_url, claude_resource):
+        for resource in (public_url, public_url.removesuffix("/mcp") + sign_in.CONNECT_PATH, claude_resource):
             app.routes.insert(0, Route(sign_in.metadata_path(resource), describe(resource)))
     from nativ_mcp.discovery import create_discovery_app
     discovery = create_discovery_app(mcp, security)

@@ -35,7 +35,7 @@ The separate ChatGPT connection below has a different catalogue.
 
 Without credentials, `POST /mcp` supports only `initialize`, `server/discover` (the newer protocol's replacement for it), `ping`, `notifications/initialized`, `tools/list`, and `tools/call` for `nativ_setup_guide`. These use a separate SDK server with static public tool descriptions and schemas, without resource or prompt handlers. `nativ_setup_guide` returns fixed setup text. They do not contact Nativ’s customer API, consume credits or return workspace content. The catalogue matches the executable server, but executing any other tool still requires a valid API key. An invalid or revoked credential is rejected rather than silently falling back to anonymous access.
 
-All tool calls, workspace resources, prompts, JSON adapters, generated output routes and the focused ChatGPT connection retain their existing authentication. Anonymous batches and unknown methods are rejected. Discovery retains host/origin checks, limits request bodies to 64 KiB with a five-second read deadline, and has a separate one-request concurrency slot so it does not consume the four authenticated execution slots. The full server remains stateless and its authenticated SSE/progress behaviour is unchanged.
+All tool calls, workspace resources, prompts, JSON adapters, generated output routes and the focused ChatGPT connection retain their existing authentication. Anonymous batches and unknown methods are rejected. Discovery retains host/origin checks, limits request bodies to 64 KiB with a five-second read deadline, and takes at most three requests at a time, so an instance always has room for someone with a key. Further requests queue for up to ten seconds, because AI apps and directories send several at once and list a server that answers 429 as down. The full server remains stateless and its authenticated SSE/progress behaviour is unchanged.
 
 ### Public description files
 
@@ -82,9 +82,14 @@ Admins and maintainers of a Nativ workspace sign in with their Nativ password, G
 | Address | Made for | Tools |
 | --- | --- | --- |
 | `/mcp` | Claude Code, Codex, Grok Build, VS Code and other clients | Every tool |
+| `/connect/mcp` | Apps that only offer a sign-in when the server asks for one at once | Every tool |
 | `/claude/mcp` | Claude's connector directory, which does not list image, video or audio generation | Text, subtitles, reading and checking images |
 
-A call without credentials returns 401 with a `WWW-Authenticate` header that points to `/.well-known/oauth-protected-resource/mcp` (or `/claude/mcp`). That document names the sign-in service, `https://api.usenativ.com/oauth/mcp`. A sign-in works on the address it was made for and nowhere else. It does not work on the JSON API. API keys keep working on `/mcp`.
+`/mcp` lets anyone connect and list the tools first, and asks for the sign-in when a tool is called. The other two ask as soon as an app connects.
+
+A call without credentials returns 401 with a `WWW-Authenticate` header that points to `/.well-known/oauth-protected-resource/mcp` (or `/connect/mcp`, `/claude/mcp`). That document names the sign-in service, `https://api.usenativ.com/oauth/mcp`. A sign-in works on the address it was made for and nowhere else. It does not work on the JSON API. API keys keep working on `/mcp` and `/connect/mcp`.
+
+An app that runs on its own servers needs its callback address on the API's list, `MCP_PUBLIC_REDIRECT_URIS`. Claude, Grok, Perplexity, Mistral, Google Antigravity, Devin, Notion, Linear, Lovable, Replit and Glama are on it. Apps that run on the person's computer use a local callback, which always works.
 
 The ChatGPT connection keeps its own sign-in, documents and tokens.
 
@@ -93,7 +98,7 @@ The ChatGPT connection keeps its own sign-in, documents and tokens.
 | Connection | Authentication | Catalogue |
 | --- | --- | --- |
 | Local stdio | `NATIV_API_KEY` in the server environment | Every tool |
-| Hosted `/mcp` | `X-API-Key` or manually configured bearer credential | Every tool |
+| Hosted `/mcp` and `/connect/mcp` | `X-API-Key`, manually configured bearer credential or sign-in | Every tool |
 | JSON `/tools/{tool_name}` | Nativ API key | Every tool; native JSON adapter bodies |
 | `/chatgpt/mcp` | Resource-bound OAuth sign-in | Seven focused copy, image, context and memory tools |
 

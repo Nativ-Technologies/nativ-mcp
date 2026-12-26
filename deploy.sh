@@ -39,7 +39,7 @@ fi
 # challenge. --set-env-vars would remove them.
 gcloud run deploy "$MCP_SERVICE" --source . --project "$MCP_PROJECT" --region "$MCP_REGION" \
     --service-account "$MCP_ACCOUNT" --allow-unauthenticated --port 8080 \
-    --memory 2Gi --cpu 1 --concurrency 4 --min-instances 0 --max-instances 10 --timeout 3600 \
+    --memory 2Gi --cpu 1 --cpu-boost --concurrency 4 --min-instances 0 --max-instances 10 --timeout 3600 \
     --update-env-vars "^|^${MCP_ENV}" \
     --quiet
 MCP_SERVICE_URL="$(gcloud run services describe "$MCP_SERVICE" --project "$MCP_PROJECT" --region "$MCP_REGION" --format='value(status.url)')"

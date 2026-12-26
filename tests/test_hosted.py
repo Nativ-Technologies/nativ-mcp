@@ -170,20 +170,29 @@ class HostedTests(unittest.IsolatedAsyncioTestCase):
             entered.set()
             await release.wait()
             return await original_list()
-        headers = {"Accept": "application/json, text/event-stream"}
+        look = lambda number: self.http.post("/mcp", headers={"Accept": "application/json, text/event-stream"}, json={"jsonrpc": "2.0", "id": number, "method": "tools/list"})
         with patch.object(mcp, "list_tools", delayed_catalogue):
-            first = asyncio.create_task(self.http.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}))
+            waiting = [asyncio.create_task(look(number)) for number in range(3)]
             await asyncio.wait_for(entered.wait(), timeout=2)
+            await asyncio.sleep(0.05)
             try:
-                second = await self.http.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-                self.assertEqual(second.status_code, 429)
+                with patch("nativ_mcp.hosted.DISCOVERY_WAIT", 0.05):
+                    turned_away = await look(4)
+                self.assertEqual((turned_away.status_code, turned_away.headers["Retry-After"]), (429, "2"))
+                waiting.append(asyncio.create_task(look(5)))
                 with patch("nativ_mcp.client.NativClient.get_languages", AsyncMock(return_value={"languages": []})) as upstream:
                     private = await self.rpc("tools/call", {"name": "get_languages", "arguments": {}})
                     self.assertEqual(private.status_code, 200, private.text)
                     upstream.assert_awaited_once()
             finally:
                 release.set()
-                self.assertEqual((await first).status_code, 200)
+                self.assertEqual([response.status_code for response in await asyncio.gather(*waiting)], [200] * 4)
+
+    async def test_apps_that_look_around_with_many_requests_at_once_are_all_answered(self):
+        """Codex and the directories do this. A refusal made them list Nativ as down."""
+        headers = {"Accept": "application/json, text/event-stream"}
+        answers = await asyncio.gather(*(self.http.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": number, "method": "tools/list"}) for number in range(40)))
+        self.assertEqual({answer.status_code for answer in answers}, {200})
 
     async def test_discovery_server_has_no_execution_handler_even_without_outer_gate(self):
         from nativ_mcp.discovery import create_discovery_app
