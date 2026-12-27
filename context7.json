@@ -4,14 +4,9 @@
   "public_key": "pk_zcJVRs94TbOYCqLnLSwj4",
   "projectTitle": "Nativ Localization MCP Server",
   "description": "MCP server that lets AI assistants translate and localize text, app strings, images, video and subtitles in a team's brand voice",
-  "excludeFolders": [
-    "src",
-    "scripts",
-    "plugin",
-    "plugins",
-    "npm",
-    "deploy",
-    "tests"
+  "folders": [
+    "docs",
+    "skills"
   ],
   "excludeFiles": [
     "README.fr.md",
