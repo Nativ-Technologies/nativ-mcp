@@ -1,0 +1,26 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Nativ Localization MCP Server",
+  "description": "MCP server that lets AI assistants translate and localize text, app strings, images, video and subtitles in a team's brand voice",
+  "excludeFolders": [
+    "plugin",
+    "plugins",
+    "npm",
+    "deploy",
+    "tests"
+  ],
+  "excludeFiles": [
+    "README.fr.md",
+    "registry-publication.md",
+    "hosting.md",
+    "chatgpt-plugin.md"
+  ],
+  "rules": [
+    "Nativ here is the AI localization platform by Nativ Technologies, https://www.usenativ.com.",
+    "Use the hosted server at https://mcp.usenativ.com/mcp with sign-in, or run it locally with npx -y nativ-mcp or uvx nativ-mcp and NATIV_API_KEY.",
+    "Use translate_batch for related strings, and keep placeholders such as {name} and %s exactly as they are.",
+    "For an image, call extract_image_text first, show the user the translated wording, then call localize_image.",
+    "Translating text and making images, voices or videos uses credits. Reading languages, translation memory and style guides is free.",
+    "Results are drafts. Show the wording to the user before you save it to translation memory."
+  ]
+}
