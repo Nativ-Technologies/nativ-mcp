@@ -118,7 +118,7 @@ class ErrorTests(unittest.IsolatedAsyncioTestCase):
     async def test_each_failure_says_what_to_do_next(self):
         text = {"text": "Hello", "target_language": "French"}
         for status, expected in (
-            (401, "Create a new key at https://dashboard.usenativ.com"), (402, "Top up at https://dashboard.usenativ.com"),
+            (401, "Create a new key at https://dashboard.usenativ.com"), (402, "Top up at https://dashboard.usenativ.com/credits, where plans start at $10"),
             (403, "workspace admin"), (404, "list tool"), (413, "too large"), (415, "file type"),
             (422, "could not accept"), (429, "Try again in a minute"), (500, "check usage"), (503, "Try once more"),
         ):

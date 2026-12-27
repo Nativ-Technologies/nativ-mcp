@@ -34,7 +34,10 @@ class NativClient:
         # App directories do not allow a purchase prompt on the sign-in connection.
         if "Authorization" in self.headers:
             return InsufficientCredits("Insufficient Nativ credits for this request.")
-        return InsufficientCredits("Insufficient Nativ credits for this request. Top up at https://dashboard.usenativ.com, then try again.")
+        return InsufficientCredits(
+            "Insufficient Nativ credits for this request. Top up at https://dashboard.usenativ.com/credits, "
+            "where plans start at $10 a month for 12,000 credits. Then try again."
+        )
 
     async def _request(
         self,
