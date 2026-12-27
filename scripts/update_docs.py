@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the README tables, registry entry and skill copy in step with the catalogue.
+"""Keep the README tables, tool reference, registry entry and skill copy in step with the catalogue.
 
 Run it after editing src/nativ_mcp/catalog.py or the skill. `--check` changes
 nothing and fails when something is out of date, which is what the tests use.
@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from nativ_mcp.catalog import SERVER_DESCRIPTION, SERVER_TITLE, TOOLS, TOOLSETS  # noqa: E402
+from tool_reference import tool_reference  # noqa: E402
 
 START, END = "<!-- tools:start -->", "<!-- tools:end -->"
 SKILL = Path("skills/nativ-localization/SKILL.md")
@@ -45,6 +46,7 @@ def expected() -> dict[Path, str]:
     return {
         Path("README.md"): readme,
         Path("npm/README.md"): readme,
+        Path("docs/tools.md"): tool_reference(),
         Path("server.json"): json.dumps(server, indent=2, ensure_ascii=False) + "\n",
         SKILL: skill,
         CURSOR_PLUGIN / SKILL: skill,

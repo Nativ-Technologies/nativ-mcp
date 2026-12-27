@@ -336,6 +336,7 @@ The server also offers four prompts (`localize_content`, `localize_ad`, `review_
 
 ## More
 
+- [Every tool, with its inputs and an example call](https://github.com/Nativ-Technologies/nativ-mcp/blob/main/docs/tools.md)
 - [Which tools to combine, and what each result contains](https://github.com/Nativ-Technologies/nativ-mcp/blob/main/docs/using-nativ.md)
 - [Every workflow and its tools](https://github.com/Nativ-Technologies/nativ-mcp/blob/main/docs/capabilities.md)
 - [The hosted server: sign-in, limits and the JSON API](https://github.com/Nativ-Technologies/nativ-mcp/blob/main/docs/hosting.md)
