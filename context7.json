@@ -5,6 +5,7 @@
   "projectTitle": "Nativ Localization MCP Server",
   "description": "MCP server that lets AI assistants translate and localize text, app strings, images, video and subtitles in a team's brand voice",
   "excludeFolders": [
+    "src",
     "plugin",
     "plugins",
     "npm",
@@ -16,8 +17,7 @@
     "registry-publication.md",
     "hosting.md",
     "chatgpt-plugin.md",
-    "requirements-hosted.txt",
-    "review.html"
+    "requirements-hosted.txt"
   ],
   "rules": [
     "Nativ here is the AI localization platform by Nativ Technologies, https://www.usenativ.com.",
