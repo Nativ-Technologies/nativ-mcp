@@ -6,6 +6,7 @@
   "description": "MCP server that lets AI assistants translate and localize text, app strings, images, video and subtitles in a team's brand voice",
   "excludeFolders": [
     "src",
+    "scripts",
     "plugin",
     "plugins",
     "npm",
