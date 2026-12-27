@@ -23,7 +23,7 @@ To add only the server, use the [one-click install](https://www.usenativ.com/int
 
 Translating creates new drafts and uses credits. Some tools change shared workspace data, such as translation memory, style guides, voices and subtitles. Those tools are marked, so the agent can ask you first.
 
-Text and files you ask it to work on are sent to Nativ. See the [privacy policy](https://www.usenativ.com/legal/privacy-policy/).
+Text and files you ask it to work on are sent to Nativ. See the [privacy policy](https://www.usenativ.com/legal/privacy-policy/) and the [terms of service](https://www.usenativ.com/legal/terms-of-service/).
 
 ## Help
 
