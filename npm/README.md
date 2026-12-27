@@ -314,7 +314,7 @@ When something fails, the message says what went wrong and what to do next. For 
 
 **Is this localization or translation?** Both. Translation changes the language. Localization (also spelled localisation) adapts tone, formality, terms and cultural references so the result reads as if it was written there. Nativ applies your brand voice and style guides to every request.
 
-**Which languages?** More than 100 for text. Voices for dubbing cover fewer languages. Ask your assistant to run `get_languages` and `list_voices`.
+**Which languages?** More than 150 for text. Voices for dubbing cover fewer languages. Ask your assistant to run `get_languages` and `list_voices`.
 
 **Can I use it without MCP?** Yes. Every tool is also a JSON endpoint: `POST https://mcp.usenativ.com/tools/translate`. Here is the [schema](https://mcp.usenativ.com/json-openapi.json). There are SDKs for [Python](https://github.com/Nativ-Technologies/nativ-python) (`pip install nativ`) and [Node.js](https://github.com/Nativ-Technologies/nativ-node) (`npm install nativ-sdk`), tools for [LangChain](https://github.com/Nativ-Technologies/langchain-nativ), [LlamaIndex](https://github.com/Nativ-Technologies/llamaindex-nativ) and the [Vercel AI SDK](https://github.com/Nativ-Technologies/nativ-vercel-ai), and a [GitHub Action](https://github.com/Nativ-Technologies/nativ-github-action) for i18n files.
 
