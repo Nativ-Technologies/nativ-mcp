@@ -36,7 +36,7 @@ class NativClient:
             return InsufficientCredits("Insufficient Nativ credits for this request.")
         return InsufficientCredits(
             "Insufficient Nativ credits for this request. Top up at https://dashboard.usenativ.com/credits, "
-            "where plans start at $10 a month for 12,000 credits. Then try again."
+            "where plans start at $9 a month for 12,000 credits. Then try again."
         )
 
     async def _request(
