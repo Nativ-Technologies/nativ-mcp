@@ -69,8 +69,9 @@ def about(public_url: str, sign_in: bool = False) -> str:
     """The page an agent or a person sees when they open the server's address."""
     origin = public_url.removesuffix("/mcp").rstrip("/")
     signing_in = (
-        "- Sign in from your AI app when it asks. Or send a Nativ API key as `X-API-Key: <key>` or "
-        "`Authorization: Bearer <key>`." if sign_in else
+        "- Sign in from your AI app when it asks. Somebody without an account picks Google or GitHub there "
+        "and gets a free workspace.\n- Or send a Nativ API key as `X-API-Key: <key>` or `Authorization: Bearer <key>`."
+        if sign_in else
         "- Sign in with a Nativ API key, sent as `X-API-Key: <key>` or `Authorization: Bearer <key>`."
     )
     names = {key: [name for name, info in TOOLS.items() if info.toolset == key] for key in TOOLSETS}

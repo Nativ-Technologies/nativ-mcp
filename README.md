@@ -16,7 +16,7 @@ Nativ translates and localizes in your team's own brand voice. It uses your glos
 
 ## Install
 
-You need a Nativ account. In Claude, ChatGPT, Claude Code, Codex, Gemini CLI, opencode and the Grok Build terminal you sign in as an admin or maintainer, and no API key is needed. Other apps and the local server use a key. Create one in the [dashboard](https://dashboard.usenativ.com/settings?tab=api-keys), under Settings, API Keys. It starts with `nativ_`.
+In Claude, ChatGPT, Claude Code, Codex, Gemini CLI, opencode and the Grok Build terminal you sign in, and no API key is needed. New to Nativ? Pick Google or GitHub on the sign-in page, and you have a free workspace with 8,000 credits. No card needed. In a team, you need to be an admin or maintainer. Other apps and the local server use a key. Create one in the [dashboard](https://dashboard.usenativ.com/settings?tab=api-keys), under Settings, API Keys. It starts with `nativ_`.
 
 [![Add to Grok Build](https://img.shields.io/badge/Grok_Build-Add_server-111111)](https://cursor.com/en/install-mcp?name=nativ&config=eyJ1cmwiOiJodHRwczovL21jcC51c2VuYXRpdi5jb20vbWNwIiwiaGVhZGVycyI6eyJYLUFQSS1LZXkiOiIke2VudjpOQVRJVl9BUElfS0VZfSJ9fQ%3D%3D)
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_server-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=nativ&inputs=%5B%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22nativ-api-key%22%2C%22description%22%3A%22Nativ%20API%20key%22%2C%22password%22%3Atrue%7D%5D&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A//mcp.usenativ.com/mcp%22%2C%22headers%22%3A%7B%22X-API-Key%22%3A%22%24%7Binput%3Anativ-api-key%7D%22%7D%7D)
