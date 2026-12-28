@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from nativ_mcp.catalog import API_KEYS_URL
+from nativ_mcp.catalog import API_KEYS_URL, PLANS_URL, PRICING_URL
 
 HOSTED_URL = "https://mcp.usenativ.com/mcp"
 # The same server for apps that only offer a sign-in when they are asked for one at once.
@@ -30,7 +30,7 @@ In Grok, Perplexity, Mistral, Notion and other apps on the web, add a custom MCP
 
 Call this tool again with `client` set for exact settings: claude-code, claude-desktop, chatgpt, codex, grok-build (formerly Cursor), vscode, copilot-cli, antigravity, gemini-cli, devin-desktop (formerly Windsurf), opencode, web-apps, claude-api, openai-api, http-api, python or node."""
 
-WORKFLOWS = """\
+WORKFLOWS = f"""\
 ## Which tools to use
 
 - One text: `translate`. Several strings, UI labels or an i18n file: `translate_batch`.
@@ -41,10 +41,15 @@ WORKFLOWS = """\
 
 To load fewer tools, add `?toolsets=text` to the hosted URL, or set `NATIV_TOOLSETS=text` locally. Toolsets: text, images, dubbing, subtitles, workspace.
 
+## What it costs
+
+A new account has 8,000 free credits, once and without a card. Reading languages, translation memory and guidance is free. Text costs 10 credits a word for each language, at least 100 and at most 1,000 for a list of up to 500 lines and 5,000 words. Images, dubbing and cultural checks have their own prices. Plans start at $9 a month for 12,000 credits: {PRICING_URL}
+To buy a plan or more credits, the user opens {PLANS_URL} and pays on Stripe's page. The credits work in every connected app right away.
+
 ## If something fails
 
 - Key not accepted: create a new key and update the client's settings. Sign-in not accepted: sign in again with an admin or maintainer account.
-- Not enough credits: top up in the Nativ dashboard.
+- Not enough credits: the message says how many are missing. The user gets more at {PLANS_URL}
 - A file is not found on the hosted server: it cannot see files on this computer. Use an HTTPS link, or the local server.
 - Download links from the hosted server stop working after one hour, so save the files.
 

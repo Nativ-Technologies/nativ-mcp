@@ -63,7 +63,7 @@ Every failure says what happened and what to do next. The JSON API also returns 
 | Status | `code` | Meaning |
 | --- | --- | --- |
 | 401 | `unauthorized` | The key is missing, wrong, expired or revoked |
-| 402 | `insufficient_credits` | Top up before trying again |
+| 402 | `insufficient_credits` | The message says how many credits are missing and where to get more |
 | 403 | `forbidden` | The account's role or plan does not allow it |
 | 404 | `not_found` | The ID or storage path does not exist |
 | 413, 415 | `too_large`, `unsupported_file` | Use a smaller file, or another type |
@@ -223,21 +223,23 @@ model configuration, duration limits, pricing, or provider verification rules.
 
 ## Deployment
 
-Deploy the backend with support for `origin=mcp_batch_translation` before
-deploying the MCP batch update. `translate_batch` now submits texts together
-in groups of up to 32 segments within the API's 50,000-character text limit,
-instead of issuing a separate translation request for every segment. The MCP
-batch path uses the account's selected model, TM, and style guides. Existing
-tool arguments and successful response formatting are preserved.
+Deploy the backend that prices a list as one request (nativ-backend pull request
+146) before a server that sends whole lists. `translate_batch` sends up to 500
+lines in one request, within the API's 50,000-character text limit. The API cuts
+the list into calls of 32 lines, runs them side by side and charges once, when
+every line is there. The MCP batch path uses the account's selected model, TM,
+and style guides. Existing tool arguments and successful response formatting are
+preserved.
 MCP uses the account's model and provider reasoning defaults. There are no
 MCP-specific reasoning overrides.
 
 Backend MCP batches have a 180-second processing deadline, and the MCP tool
 has a 240-second overall deadline. Incomplete results and timeouts are MCP
 tool errors (HTTP 502 through the JSON adapter); they are not successful
-translation strings. There are no automatic batch retries. For multi-chunk
-inputs, earlier completed chunks may already have been billed when a later
-chunk fails. Check usage before repeating a failed request.
+translation strings. The server does not repeat a failed request. The API charges a
+list of up to 500 lines only when it is complete. For longer lists, the requests
+before the failed one may already have been billed, so check usage before repeating
+them.
 
 To investigate latency, compare identical inputs, tool arguments, API key,
 and backend URL. Logs include `mcp_batch_start` / `mcp_batch_complete`,

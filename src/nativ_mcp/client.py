@@ -8,9 +8,12 @@ from typing import Any
 import httpx
 
 from nativ_mcp import __version__
-from nativ_mcp.errors import InsufficientCredits, InvalidInput, NativToolError
+from nativ_mcp.errors import InsufficientCredits, InvalidInput, NativToolError, out_of_credits
 
 DEFAULT_API_URL = "https://api.usenativ.com"
+# One request covers up to 500 lines, and people pay for each request. The API
+# cuts a list into small AI calls itself and charges when every line is there.
+LINES_PER_REQUEST = 500
 
 
 class NativClient:
@@ -30,12 +33,6 @@ class NativClient:
             "User-Agent": f"nativ-mcp/{__version__}",
         }
 
-    def _out_of_credits(self) -> InsufficientCredits:
-        # App directories do not allow a purchase prompt on the sign-in connection.
-        if "Authorization" in self.headers:
-            return InsufficientCredits("Insufficient Nativ credits for this request.")
-        return InsufficientCredits("Insufficient Nativ credits for this request. Top up at https://dashboard.usenativ.com, then try again.")
-
     async def _request(
         self,
         method: str,
@@ -53,7 +50,7 @@ class NativClient:
                 params=params,
             )
             if resp.status_code == 402:
-                raise self._out_of_credits()
+                raise out_of_credits(resp)
             resp.raise_for_status()
             return resp.json()
 
@@ -75,7 +72,7 @@ class NativClient:
                 params=params,
             )
             if resp.status_code == 402:
-                raise self._out_of_credits()
+                raise out_of_credits(resp)
             resp.raise_for_status()
             return resp.json()
 
@@ -158,14 +155,14 @@ class NativClient:
         for text in texts:
             if len(json.dumps([text], ensure_ascii=False)) > 50000:
                 raise InvalidInput("One of the texts is longer than 50,000 characters. Split it into shorter parts.")
-            if current and (len(current) >= 32 or len(json.dumps(current + [text], ensure_ascii=False)) > 50000):
+            if current and (len(current) >= LINES_PER_REQUEST or len(json.dumps(current + [text], ensure_ascii=False)) > 50000):
                 chunks.append(current)
                 current = []
             current.append(text)
         if current:
             chunks.append(current)
         results = []
-        for chunk in chunks:
+        for number, chunk in enumerate(chunks, start=1):
             body = {
                 "text": json.dumps(chunk, ensure_ascii=False), "language": language,
                 "source_language": source_language, "source_language_code": source_language_code,
@@ -176,7 +173,13 @@ class NativClient:
                                 ("glossary", glossary), ("max_characters", max_characters)):
                 if value:
                     body[name] = value
-            result = await self._request("POST", "/text/culturalize", json_body=body)
+            try:
+                result = await self._request("POST", "/text/culturalize", json_body=body)
+            except InsufficientCredits as exc:
+                if len(chunks) == 1:
+                    raise
+                charged = " The parts before it were charged." if number > 1 else ""
+                raise InsufficientCredits(f"{exc} This was part {number} of {len(chunks)} of a long list.{charged}") from exc
             try:
                 translated = json.loads(result["translated_text"])
             except (KeyError, TypeError, ValueError) as exc:
