@@ -25,6 +25,8 @@ SERVER_WEBSITE = "https://www.usenativ.com/integrations/mcp/"
 SERVER_ICON = "https://www.usenativ.com/apple-touch-icon.png"
 API_KEYS_URL = "https://dashboard.usenativ.com/settings?tab=api-keys"
 DASHBOARD_URL = "https://dashboard.usenativ.com"
+PLANS_URL = "https://dashboard.usenativ.com/credits"
+PRICING_URL = "https://www.usenativ.com/pricing/"
 
 # Clients cut long instructions (2,048 characters in several of them), so the
 # tasks and trigger words come first and the whole text stays under that.

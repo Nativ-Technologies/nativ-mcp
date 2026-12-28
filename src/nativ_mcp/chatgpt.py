@@ -98,7 +98,7 @@ class PluginAuthentication:
         except asyncio.TimeoutError:
             return await JSONResponse({"error": "Nativ is busy; retry shortly"}, status_code=429, headers={"Retry-After": "2"})(scope, receive, send)
         identity = hosted_request.set(HostedRequest(api_key=token, artifact_store=self.artifact_store,
-                                                   authentication="oauth", identity=str(record["user_id"])))
+                                                   authentication="oauth", identity=str(record["user_id"]), in_directory=True))
         try:
             await self.app(scope, receive, send)
         finally:

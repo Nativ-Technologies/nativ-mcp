@@ -2,6 +2,7 @@
 import asyncio
 import json
 import os
+import re
 import unittest
 from unittest.mock import AsyncMock, patch
 
@@ -203,9 +204,27 @@ class SignInTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse((await hosted.http.get("/mcp/server-card")).json()["remotes"][0]["headers"][0]["isRequired"])
             self.assertIn("Sign in from your AI app", (await hosted.http.get("/")).text)
 
-    def test_credit_errors_never_ask_a_signed_in_person_to_buy(self):
+    async def test_only_the_app_directories_hide_where_to_get_credits(self):
         from nativ_mcp.client import NativClient
-        self.assertNotIn("Top up", str(NativClient("nat_x", bearer=True)._out_of_credits()))
+        from nativ_mcp.errors import out_of_credits
+
+        async def refuse(*args, **kwargs):
+            raise out_of_credits(httpx.Response(402, json={"detail": "Insufficient credits. Available: 20, Required: 300. Get more: https://dashboard.usenativ.com/credits"}))
+
+        text = {"text": "Hello", "target_language": "French", "target_language_code": "fr"}
+        async with Hosted(NATIV_MCP_SIGN_IN="true") as hosted:
+            with patch.object(NativClient, "_request", refuse):
+                for path, headers, tool, shown in (("/mcp", {"X-API-Key": "nativ_alice"}, "translate", True), ("/mcp", bearer("nat_full"), "translate", True), ("/connect/mcp", bearer("nat_connect"), "translate", True),
+                                                   ("/claude/mcp", bearer("nat_claude"), "translate", False), ("/chatgpt/mcp", bearer("nat_plugin"), "localize_text", False)):
+                    with self.subTest(path=path, headers=list(headers)):
+                        result = (await hosted.rpc(path, "tools/call", {"name": tool, "arguments": text}, **headers)).json()["result"]
+                        self.assertTrue(result["isError"])
+                        message = result["content"][0]["text"]
+                        self.assertIn("Insufficient Nativ credits for this request", message)
+                        self.assertEqual("it needs 300, and the workspace has 20 left" in message, shown, message)
+                        self.assertEqual(re.findall(r"https?://\S+[^\s.,]", message), ["https://dashboard.usenativ.com/credits"] if shown else [], message)
+
+    def test_a_local_server_uses_the_key(self):
         with patch.dict(os.environ, {"NATIV_API_KEY": "nativ_local"}):
             self.assertEqual(_get_client().headers["X-API-Key"], "nativ_local")
 

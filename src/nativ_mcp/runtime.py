@@ -12,6 +12,8 @@ class HostedRequest:
     authentication: str = "api_key"
     identity: str = ""
     max_media_bytes: int = 100 * 1024 * 1024
+    # ChatGPT and Claude list this connection in their directories.
+    in_directory: bool = False
     artifacts: list[dict[str, Any]] = field(default_factory=list)
 
 

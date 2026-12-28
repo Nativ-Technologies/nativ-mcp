@@ -87,14 +87,35 @@ class BatchTranslationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('240-second deadline', result.content[0].text)
 
     async def test_chunk_boundaries_keep_duplicates_and_order(self):
-        texts = ['Same'] * 33
-        upstream = AsyncMock(side_effect=[{'translated_text': json.dumps(['A'] * 32)},
+        texts = ['Same'] * 501
+        upstream = AsyncMock(side_effect=[{'translated_text': json.dumps(['A'] * 500)},
                                          {'translated_text': '["B"]'}])
         with patch.object(NativClient, '_request', upstream):
             results = await NativClient('nativ_test').translate_batch(texts, 'Marathi')
-        self.assertEqual(len(results), 33)
+        self.assertEqual(len(results), 501)
         self.assertEqual(results[-1]['translated_text'], 'B')
-        self.assertEqual([len(json.loads(c.kwargs['json_body']['text'])) for c in upstream.call_args_list], [32, 1])
+        self.assertEqual([len(json.loads(c.kwargs['json_body']['text'])) for c in upstream.call_args_list], [500, 1])
+
+    async def test_a_file_with_500_strings_is_one_request_and_one_price(self):
+        texts = [f'Label {i}' for i in range(500)]
+        with patch.dict('os.environ', {'NATIV_API_KEY': 'nativ_test'}), patch.object(
+            NativClient, '_request', AsyncMock(return_value={'translated_text': json.dumps([t.upper() for t in texts])}),
+        ) as upstream:
+            result = await self.call(texts)
+        self.assertFalse(result.is_error)
+        upstream.assert_awaited_once()
+        self.assertIn('500. "Label 499" → "LABEL 499"', result.content[0].text)
+
+    async def test_long_texts_still_stay_within_the_text_limit(self):
+        texts = ['x' * 20000] * 5
+        sent = []
+        async def upstream(client, method, path, *, json_body):
+            sent.append(json_body['text'])
+            return {'translated_text': json.dumps(['y'] * len(json.loads(json_body['text'])))}
+        with patch.object(NativClient, '_request', upstream):
+            results = await NativClient('nativ_test').translate_batch(texts, 'Marathi')
+        self.assertEqual((len(results), [len(json.loads(text)) for text in sent]), (5, [2, 2, 1]))
+        self.assertLessEqual(max(map(len, sent)), 50000)
 
     async def test_empty_batch_does_not_call_backend(self):
         with patch.dict('os.environ', {'NATIV_API_KEY': 'nativ_test'}), patch.object(NativClient, '_request', AsyncMock()) as upstream:

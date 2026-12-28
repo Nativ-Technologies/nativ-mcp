@@ -19,10 +19,12 @@ from typing import Any, Awaitable, Callable
 import httpx
 from mcp.server.mcpserver.exceptions import ToolError
 
-from nativ_mcp.catalog import API_KEYS_URL
+from nativ_mcp.catalog import API_KEYS_URL, PLANS_URL
 from nativ_mcp.runtime import hosted_request
 
 _MAX_DETAIL = 300
+# Pages of our own that the API points to. Other links can be signed media URLs.
+_OUR_PAGES = re.compile(r"https://(?:www|dashboard)\.usenativ\.com(?:/[A-Za-z0-9/_-]*)?")
 
 
 # HTTP status for the JSON adapter, and whether repeating the same call can help.
@@ -75,7 +77,7 @@ class InsufficientCredits(NativToolError):
 
 
 def _safe_detail(response: httpx.Response) -> str:
-    """The API's own explanation, without links, input values or long dumps."""
+    """The API's own explanation, without links to files, input values or long dumps."""
     try:
         detail = response.json().get("detail")
     except (ValueError, AttributeError):
@@ -89,15 +91,46 @@ def _safe_detail(response: httpx.Response) -> str:
         detail = "; ".join(parts)
     if not isinstance(detail, str):
         return ""
-    detail = re.sub(r"\S+://\S+", "[link removed]", detail)
+    detail = re.sub(r"\S+://\S+", _keep_our_pages, detail)
     detail = re.sub(r"\b(nativ|nat|natr)_[A-Za-z0-9_-]{6,}", "[key removed]", detail)
     detail = re.sub(r"\s+", " ", detail).strip()
     return detail[: _MAX_DETAIL - 1] + "…" if len(detail) > _MAX_DETAIL else detail
 
 
+def _keep_our_pages(link: re.Match[str]) -> str:
+    page = _OUR_PAGES.match(link.group())
+    if page is None or link.group()[page.end():].strip(".,;:!?)"):
+        return "[link removed]"
+    return "[link removed]" if _in_app_directory() else link.group()
+
+
 def _signed_in_with_oauth() -> bool:
     remote = hosted_request.get()
     return remote is not None and remote.authentication == "oauth"
+
+
+def _in_app_directory() -> bool:
+    """ChatGPT and Claude list these connections. ChatGPT's rules do not let an app show plans or sell credits."""
+    remote = hosted_request.get()
+    return remote is not None and remote.in_directory
+
+
+def out_of_credits(response: httpx.Response) -> InsufficientCredits:
+    """Say how many credits are missing and where to get more, instead of leaving a dead end."""
+    if _in_app_directory():
+        return InsufficientCredits("Insufficient Nativ credits for this request.")
+    detail = _safe_detail(response)
+    if detail and not detail.lower().startswith("insufficient"):
+        return InsufficientCredits(f"This workspace's Nativ plan does not cover this request. Nativ said: {detail}")
+    # Some workspaces have an agreement that counts words, and no plan to buy.
+    unit = "words" if detail.lower().startswith("insufficient words") else "credits"
+    amounts = [re.search(rf"{name}: ([\d,.]*\d)", detail) for name in ("Required", "Available")]
+    message = f"Insufficient Nativ {unit} for this request"
+    if all(amounts):
+        message += ": it needs {}, and the workspace has {} left".format(*(amount.group(1) for amount in amounts))
+    if unit == "words":
+        return InsufficientCredits(message + ". A workspace admin can ask Nativ for more.")
+    return InsufficientCredits(message + f". The user can get more credits at {PLANS_URL}, then try again.")
 
 
 def explain_response(response: httpx.Response) -> NativToolError:
@@ -115,7 +148,7 @@ def explain_response(response: httpx.Response) -> NativToolError:
             code="unauthorized",
         )
     if status == 402:
-        return InsufficientCredits("Insufficient Nativ credits for this request.")
+        return out_of_credits(response)
     if status == 403:
         return NativToolError(
             "This Nativ account's role or plan does not allow this action. A workspace admin can change that." + because,

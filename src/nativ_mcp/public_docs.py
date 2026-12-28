@@ -18,7 +18,7 @@ from starlette.routing import Route
 
 from nativ_mcp import __version__
 from nativ_mcp.catalog import (
-    API_KEYS_URL, SERVER_DESCRIPTION, SERVER_ICON, SERVER_TITLE, SERVER_WEBSITE, TOOLS, TOOLSETS,
+    API_KEYS_URL, PRICING_URL, SERVER_DESCRIPTION, SERVER_ICON, SERVER_TITLE, SERVER_WEBSITE, TOOLS, TOOLSETS,
 )
 from nativ_mcp.setup_guide import CHATGPT_PLUGIN_URL
 
@@ -96,6 +96,10 @@ Listing the tools needs no key. Neither does the `nativ_setup_guide` tool, which
 {toolsets}
 
 Add `?toolsets=text,images` to the endpoint to load only what you need.
+
+## What it costs
+
+A new account has 8,000 free credits, once and without a card. Text costs 10 credits a word for each language, at least 100 and at most 1,000 for a list of up to 500 lines and 5,000 words. Plans start at $9 a month for 12,000 credits: {PRICING_URL}
 
 ## Without MCP
 
