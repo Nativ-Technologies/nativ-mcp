@@ -341,6 +341,16 @@
               ],
               "title": "Language Code"
             }
+          },
+          {
+            "name": "verify_provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Verify Provider"
+            }
           }
         ],
         "responses": {
@@ -663,7 +673,7 @@
           "image"
         ],
         "summary": "Localize Image",
-        "description": "Localize an arbitrary image by replacing its in-image text with approved\ntranslations (powered by gpt-image-2), keeping every non-text element intact.\n\nThis is distinct from /image/culturalize (logo localization, gpt-image-1):\nthat endpoint reproduces a single stylized text, while this one edits a busy\nimage in place using one or more original->localized text replacements.\n\nAccepts:\n  - file: PNG, JPEG, or WebP image file\n  - mask: Optional legacy union PNG mask (transparent area = editable)\n  - region_masks: Optional repeated PNG masks, one per disconnected region\n  - region_replacements: Replacement arrays paired with region_masks\n  - mask_required: Fail closed if a caller intended masking but sent none\n  - replacements: JSON array of {\"original\": \"...\", \"translated\": \"...\"} pairs\n  - language_code: Target language code\n  - context: Optional user instructions / guidance for this localization run\n  - rtl: Optional RTL override; omitted auto-enables it for RTL languages\n  - output_format: Output format (png, jpeg, webp)\n  - tool: Source tool making the request\n  - num_images: Number of images to generate (1-5, defaults to 1)\nReturns:\n  - {\n      \"images\": [{\"image_base64\": \"<generated_image_base64>\"}, ...],\n      \"metadata\": {\"cost\": <total_credits>, \"num_images\": <number_generated>}\n    }",
+        "description": "Localize an arbitrary image by replacing its in-image text with approved\ntranslations (powered by gpt-image-2), keeping every non-text element intact.\n\nThis is distinct from /image/culturalize (logo localization):\nthat endpoint reproduces a single stylized text, while this one edits a busy\nimage in place using one or more original->localized text replacements.\n\nAccepts:\n  - file: PNG, JPEG, or WebP image file\n  - mask: Optional legacy union PNG mask (transparent area = editable)\n  - region_masks: Optional repeated PNG masks, one per disconnected region\n  - region_replacements: Replacement arrays paired with region_masks\n  - mask_required: Fail closed if a caller intended masking but sent none\n  - replacements: JSON array of {\"original\": \"...\", \"translated\": \"...\"} pairs\n  - language_code: Target language code\n  - context: Optional user instructions / guidance for this localization run\n  - rtl: Optional RTL override; omitted auto-enables it for RTL languages\n  - output_format: Output format (png, jpeg, webp)\n  - tool: Source tool making the request\n  - num_images: Number of images to generate (1-5, defaults to 1)\nReturns:\n  - {\n      \"images\": [{\"image_base64\": \"<generated_image_base64>\"}, ...],\n      \"metadata\": {\"cost\": <total_credits>, \"num_images\": <number_generated>}\n    }",
         "operationId": "localize_image_image_localize_post",
         "requestBody": {
           "content": {
@@ -2265,7 +2275,7 @@
           "text"
         ],
         "summary": "Culturalize Text",
-        "description": "Localize text; MCP batches use a bounded shared-context translation.",
+        "description": "Localize text; media drafts and MCP batches have bounded waits.",
         "operationId": "culturalize_text_text_culturalize_post",
         "requestBody": {
           "content": {
@@ -2284,6 +2294,9 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/TranslationVariantsResponse"
+                    },
                     {
                       "$ref": "#/components/schemas/TranslationWithTMResponse"
                     },
@@ -3579,7 +3592,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Cost",
-            "description": "Total cost in credits (fixed at 100 credits)"
+            "description": "What this request costs in credits: 10 a word, at least 100 and at most 1,000 for up to 500 lines and 5,000 words"
           }
         },
         "type": "object",
@@ -3699,7 +3712,7 @@
               }
             ],
             "title": "Tool",
-            "description": "Source tool making the request (api, premierepro, indesign, photoshop, figma, dashboard)",
+            "description": "Source tool making the request (api, premierepro, indesign, photoshop, illustrator, figma, dashboard)",
             "default": "api"
           },
           "origin": {
@@ -3717,7 +3730,7 @@
           "defer_operation_log": {
             "type": "boolean",
             "title": "Defer Operation Log",
-            "description": "For dashboard image-localization review drafts only. The final audited image operation is logged after rendering.",
+            "description": "For dashboard image and audio review drafts, and for images localized from Photoshop or Illustrator. Translation is included in the final media job charge.",
             "default": false
           },
           "context": {
@@ -3781,7 +3794,7 @@
           "backtranslate": {
             "type": "boolean",
             "title": "Backtranslate",
-            "description": "When true (and include_tm_info=true), generates backtranslation to source language",
+            "description": "When true, generates a backtranslation to the source language for dashboard requests or when include_tm_info=true",
             "default": false
           },
           "include_rationale": {
@@ -3916,6 +3929,48 @@
             ],
             "title": "Figma Batch Id",
             "description": "UUID grouping all culturalize calls from a single Localize click."
+          },
+          "video_workflow": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "dialogue_v1"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Workflow"
+          },
+          "media_script": {
+            "type": "boolean",
+            "title": "Media Script",
+            "description": "Opt-in full-script transcreation for dashboard audio/video review drafts.",
+            "default": false
+          },
+          "video_dialogue": {
+            "type": "boolean",
+            "title": "Video Dialogue",
+            "description": "Opt-in spoken scene adaptation for new dashboard video dialogue. Requires media_script.",
+            "default": false
+          },
+          "video_native_writer": {
+            "type": "boolean",
+            "title": "Video Native Writer",
+            "description": "Use the native dialogue editor for the initial opted-in dashboard scene draft.",
+            "default": false
+          },
+          "num_variants": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Num Variants",
+            "description": "How many versions of the translation to choose from, up to 3. The answer then has a `variants` list. Every version is worded differently, and each one costs as much as a translation. You get fewer, and pay for fewer, when there is no other accurate wording or when an approved translation matches exactly."
           }
         },
         "type": "object",
@@ -5646,6 +5701,11 @@
               }
             ],
             "title": "Clip Ranges"
+          },
+          "reference_isolated": {
+            "type": "boolean",
+            "title": "Reference Isolated",
+            "default": false
           }
         },
         "type": "object",
@@ -5705,6 +5765,17 @@
             "type": "string",
             "title": "Category",
             "default": "preset"
+          },
+          "preview_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Url"
           }
         },
         "type": "object",
@@ -6909,7 +6980,7 @@
           },
           "audio_base64": {
             "type": "string",
-            "maxLength": 20000000,
+            "maxLength": 140000000,
             "minLength": 1,
             "title": "Audio Base64"
           }
@@ -7212,6 +7283,106 @@
           "before_text"
         ],
         "title": "NarrationPauseAnchor"
+      },
+      "TranslationVariantsResponse": {
+        "properties": {
+          "translated_text": {
+            "type": "string",
+            "title": "Translated Text",
+            "description": "The translated text result"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/TranslationMetadata",
+            "description": "Translation metadata including word count and fixed cost"
+          },
+          "tm_match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TMMatchInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Best TM match information for this translation"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale",
+            "description": "Brief explanation of the translation rationale (for low TM matches)"
+          },
+          "backtranslation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backtranslation",
+            "description": "Backtranslation to source language (only when backtranslate=true)"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationVariant"
+            },
+            "type": "array",
+            "title": "Variants",
+            "description": "The versions to choose from. The first one is `translated_text`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "translated_text",
+          "metadata",
+          "variants"
+        ],
+        "title": "TranslationVariantsResponse",
+        "description": "The answer to a request for several versions. Other requests never get this field."
+      },
+      "TranslationVariant": {
+        "properties": {
+          "translated_text": {
+            "type": "string",
+            "title": "Translated Text"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "backtranslation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backtranslation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "translated_text"
+        ],
+        "title": "TranslationVariant",
+        "description": "One of several versions of the same translation."
       }
     }
   }
