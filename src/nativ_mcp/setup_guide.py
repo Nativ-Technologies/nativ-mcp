@@ -21,6 +21,7 @@ Nativ translates and localizes text, images, audio, video and subtitles with a t
    - Local server: `npx -y nativ-mcp`. Reads and writes files on this computer.
 2. Give it access:
    - Hosted server: sign in from the app with a Nativ admin or maintainer account, or send an API key in the header `X-API-Key: <key>`.
+   - No account yet? On the sign-in page, the user picks Google or GitHub and gets a free workspace with 8,000 credits right there. No card needed.
    - Local server: put an API key in `NATIV_API_KEY` in its environment.
    - Keys come from {API_KEYS_URL} (create an account first if needed) and start with `nativ_`. Store a key in the client's settings, not in a chat message.
 3. Check it: ask for `get_languages`. It should list the workspace's languages.
