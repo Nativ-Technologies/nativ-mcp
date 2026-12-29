@@ -49,6 +49,8 @@ Registry metadata 0.6.1 points to the released 0.6.1 packages. It lists the npm 
 
 Registry metadata 0.6.4 points to the released 0.6.4 packages. The live server had 0.6.4 before this was published.
 
+Registry metadata 0.6.5 points to the released 0.6.5 packages. The live server already sent whole lists before this was published.
+
 ## Sign-in without a key
 
 People can sign in from their app instead of sending a key. On 26 December 2026 the whole sign-in worked in Claude with the live server. Claude Code 2.1.358, Codex 0.180.0, Grok Build 1.0.116 (terminal), Gemini CLI 0.74.1 and opencode 1.19.6 finished it with this server on a local machine, next to a stand-in for the Nativ API that uses the real rule for return addresses.
