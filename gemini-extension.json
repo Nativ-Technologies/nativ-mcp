@@ -1,6 +1,6 @@
 {
   "name": "nativ",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Translate and localize text, app strings, images, video and subtitles in your team's brand voice with Nativ.",
   "mcpServers": {
     "nativ": {

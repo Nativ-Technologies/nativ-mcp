@@ -4,7 +4,7 @@ description: Translate and localize (localise) content in a team's own brand voi
 license: MIT
 metadata:
   author: Nativ Technologies, Inc.
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Localize with Nativ
@@ -34,7 +34,7 @@ Nativ translates with a workspace's own brand voice, glossary, style guides and 
 
 1. Read the file. Do not send the raw file as one text.
 2. Collect the string values in order and keep each key path. Skip values that are only a URL, a number or a placeholder.
-3. Send up to 100 strings per `translate_batch` call, with `output_format: "json"`. Repeat for each language.
+3. Send up to 500 strings per `translate_batch` call, with `output_format: "json"`. Repeat for each language. Every call is charged on its own, so do not split a file into smaller calls.
 4. In `context`, say what the product is, where the strings appear, and that `{name}`, `%s`, `{{count}}`, ICU syntax and HTML tags must stay exactly as they are.
 5. Write each translation back by position. Keep the keys, order and indentation.
 6. Check the result: same number of strings, every placeholder and tag still there, and the file still parses. Send any string that fails through `translate` again with a note about what to keep.
