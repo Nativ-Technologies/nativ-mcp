@@ -44,7 +44,7 @@ To load fewer tools, add `?toolsets=text` to the hosted URL, or set `NATIV_TOOLS
 
 ## What it costs
 
-A new account has 8,000 free credits, once and without a card. Reading languages, translation memory and guidance is free. Text costs 10 credits a word for each language, at least 100 and at most 1,000 for a list of up to 500 lines and 5,000 words. Images, dubbing and cultural checks have their own prices. Plans start at $9 a month for 12,000 credits: {PRICING_URL}
+A new account has 8,000 free credits, once and without a card. Reading languages, translation memory and guidance is free. For each language, text costs 10 credits a word for the first 100 words, then 1 a word, and at least 100. A list of up to 500 lines counts as one text. Images, dubbing and cultural checks have their own prices. You can buy more from $10, without a subscription, and Pro costs $49 a month for 70,000 credits: {PRICING_URL}
 To buy a plan or more credits, the user opens {PLANS_URL} and pays on Stripe's page. The credits work in every connected app right away.
 
 ## If something fails

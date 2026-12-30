@@ -314,7 +314,7 @@ When something fails, the message says what went wrong and what to do next. For 
 
 **Is this localization or translation?** Both. Translation changes the language. Localization (also spelled localisation) adapts tone, formality, terms and cultural references so the result reads as if it was written there. Nativ applies your brand voice and style guides to every request.
 
-**What does it cost?** This server is free. The work it does uses Nativ credits, and a new account has 8,000 of them, once and without a card. A headline costs 100 credits for each language, and a list of up to 500 lines costs 1,000 at most. Plans start at $9 a month for 12,000 credits. See [prices](https://www.usenativ.com/pricing/). When credits run out, the message says how many are missing and [where to get more](https://dashboard.usenativ.com/credits).
+**What does it cost?** This server is free. The work it does uses Nativ credits, and a new account has 8,000 of them, once and without a card. A headline costs 100 credits for each language. A list of up to 500 lines costs as much as one text: 10 credits a word for the first 100 words, then 1 a word. You can buy more from $10, without a subscription, and Pro costs $49 a month for 70,000 credits. See [prices](https://www.usenativ.com/pricing/). When credits run out, the message says how many are missing and [where to get more](https://dashboard.usenativ.com/credits).
 
 **Which languages?** More than 150 for text. Voices for dubbing cover fewer languages. Ask your assistant to run `get_languages` and `list_voices`.
 

@@ -100,7 +100,7 @@ Add `?toolsets=text,images` to the endpoint to load only what you need.
 
 ## What it costs
 
-A new account has 8,000 free credits, once and without a card. Text costs 10 credits a word for each language, at least 100 and at most 1,000 for a list of up to 500 lines and 5,000 words. Plans start at $9 a month for 12,000 credits: {PRICING_URL}
+A new account has 8,000 free credits, once and without a card. For each language, text costs 10 credits a word for the first 100 words, then 1 a word, and at least 100. A list of up to 500 lines counts as one text. You can buy more from $10, without a subscription, and Pro costs $49 a month for 70,000 credits: {PRICING_URL}
 
 ## Without MCP
 

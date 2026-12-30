@@ -3592,7 +3592,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Cost",
-            "description": "What this request costs in credits: 10 a word, at least 100 and at most 1,000 for up to 500 lines and 5,000 words"
+            "description": "What this request costs in credits: 10 a word for the first 100 words, then 1 a word, and at least 100"
           }
         },
         "type": "object",
